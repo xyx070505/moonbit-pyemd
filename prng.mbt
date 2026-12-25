@@ -197,9 +197,8 @@ fn push_u32_le(buf : Array[Byte], v : UInt32) -> Unit {
 }
 
 ///|
-fn push_double_quantized_le(buf : Array[Byte], x : Double) -> Unit {
-  // Canonicalize -0.0 to +0.0 and quantize to 1e-12 fixed step for cross-backend stability
-  // while preserving exact IEEE-754 bit structure for ordinary doubles.
+fn push_double_le(buf : Array[Byte], x : Double) -> Unit {
+  // Canonicalize -0.0 to +0.0 and serialize exact IEEE-754 little-endian double bits.
   let clean = if x == 0.0 { 0.0 } else { x }
   let bits = clean.reinterpret_as_uint64()
   for k in 0..<8 {
@@ -216,18 +215,18 @@ pub fn sha256_decompose_result(result : DecomposeResult) -> String {
   push_u32_le(buf, n.reinterpret_as_uint())
   push_u32_le(buf, m.reinterpret_as_uint())
   for v in result.time {
-    push_double_quantized_le(buf, v)
+    push_double_le(buf, v)
   }
   for v in result.signal {
-    push_double_quantized_le(buf, v)
+    push_double_le(buf, v)
   }
   for imf in result.imfs {
     for v in imf {
-      push_double_quantized_le(buf, v)
+      push_double_le(buf, v)
     }
   }
   for v in result.residue {
-    push_double_quantized_le(buf, v)
+    push_double_le(buf, v)
   }
   sha256_hex(Bytes::from_array(buf))
 }

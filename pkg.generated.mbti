@@ -1,0 +1,303 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonport/pyemd"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const PYEMD_DEFAULT_SEED : UInt64 = 0x9E3779B97F4A7C15
+
+pub const PYEMD_MIN_SAMPLES : Int32 = 4
+
+pub fn audit(DecomposeResult, thresholds? : AuditThresholds) -> Result[EmdAuditCertificate, PyEmdError]
+
+pub fn available_signals() -> Array[String]
+
+pub fn ceemdan(Array[Double], time? : Array[Double]?, config? : CeemdanConfig) -> Result[DecomposeResult, PyEmdError]
+
+pub fn diff_results(DecomposeResult, DecomposeResult, tolerance? : Double) -> Result[DiffReport, PyEmdError]
+
+pub fn eemd(Array[Double], time? : Array[Double]?, config? : EemdConfig) -> Result[DecomposeResult, PyEmdError]
+
+pub fn emd(Array[Double], time? : Array[Double]?, config? : EmdConfig) -> Result[DecomposeResult, PyEmdError]
+
+pub fn estimate_sample_rate(Array[Double]) -> Double
+
+pub fn extract_extrema_points(Array[Double], Array[Double], ExtremaResult, String) -> (Array[Double], Array[Double], Array[Double], Array[Double])
+
+pub fn fft_complex(Array[Double], Array[Double]) -> Result[(Array[Double], Array[Double]), PyEmdError]
+
+pub fn find_extrema(Array[Double]) -> ExtremaResult
+
+pub fn fit_cubic_spline(Array[Double], Array[Double], kind? : SplineKind) -> Result[CubicSpline, PyEmdError]
+
+pub fn format_timeseries_csv(TimeSeries, output_unit? : String) -> Result[String, PyEmdError]
+
+pub fn generate_signal(String, sample_rate_hz? : Double, samples? : Int32) -> Result[TimeSeries, PyEmdError]
+
+pub fn hilbert_analytic(Array[Double]) -> Result[(Array[Double], Array[Double]), PyEmdError]
+
+pub fn hilbert_huang_transform(DecomposeResult, n_freq_bins? : Int32, n_time_bins? : Int32, max_freq_hz? : Double) -> Result[HilbertSpectrum, PyEmdError]
+
+pub fn ifft_complex(Array[Double], Array[Double]) -> Result[(Array[Double], Array[Double]), PyEmdError]
+
+pub fn instantaneous_frequency(Array[Double], Array[Double]) -> Result[Array[Double], PyEmdError]
+
+pub fn is_finite_double(Double) -> Bool
+
+pub fn parse_boundary_kind(String) -> Result[ExtremaBoundary, PyEmdError]
+
+pub fn parse_decompose_snapshot_json(String) -> Result[DecomposeResult, PyEmdError]
+
+pub fn parse_spline_kind(String) -> Result[SplineKind, PyEmdError]
+
+pub fn parse_timeseries(String, default_sample_rate_hz? : Double) -> Result[TimeSeries, PyEmdError]
+
+pub fn parse_timeseries_json(String, default_sample_rate_hz? : Double) -> Result[TimeSeries, PyEmdError]
+
+pub fn prepare_envelope_points(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], ExtremaBoundary, Int32) -> (Array[Double], Array[Double], Array[Double], Array[Double])
+
+pub fn render_decomposition_svg(DecomposeResult, EmdAuditCertificate, title? : String, max_points? : Int32) -> Result[String, PyEmdError]
+
+pub fn render_hilbert_svg(HilbertSpectrum, title? : String) -> Result[String, PyEmdError]
+
+pub fn render_html_report(DecomposeResult, EmdAuditCertificate, HilbertSpectrum, title? : String) -> Result[String, PyEmdError]
+
+pub fn sha256_decompose_result(DecomposeResult) -> String
+
+pub fn sha256_hex(Bytes) -> String
+
+pub fn time_unit_scale_seconds(String) -> Result[Double, PyEmdError]
+
+pub fn unwrap_phase(Array[Double]) -> Array[Double]
+
+pub fn validate_signal_and_time(Array[Double], Array[Double]?) -> Result[Array[Double], PyEmdError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AuditThresholds {
+  max_reconstruction_error : Double
+  max_energy_identity_error : Double
+  max_orthogonality_index : Double
+  max_extrema_zc_diff : Int32
+  require_monotonic_residue : Bool
+  require_non_empty_imfs : Bool
+}
+pub fn AuditThresholds::default() -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CeemdanConfig {
+  emd : EmdConfig
+  trials : Int32
+  epsilon : Double
+  seed : UInt64
+}
+pub fn CeemdanConfig::default() -> Self
+pub fn CeemdanConfig::validate(Self) -> Result[Unit, PyEmdError]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CubicSpline {
+  kind : SplineKind
+  knots_x : Array[Double]
+  a : Array[Double]
+  b : Array[Double]
+  c : Array[Double]
+  d : Array[Double]
+}
+pub fn CubicSpline::eval(Self, Double) -> Double
+pub fn CubicSpline::eval_array(Self, Array[Double]) -> Array[Double]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum DecomposeMethod {
+  Emd
+  Eemd
+  Ceemdan
+}
+pub fn DecomposeMethod::as_str(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DecomposeResult {
+  algorithm : DecomposeMethod
+  time : Array[Double]
+  signal : Array[Double]
+  imfs : Array[Array[Double]]
+  residue : Array[Double]
+  sift_iterations : Array[Int32]
+  config_summary : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DiffReport {
+  passed : Bool
+  sample_count_match : Bool
+  imf_count_match : Bool
+  baseline_samples : Int32
+  candidate_samples : Int32
+  baseline_imf_count : Int32
+  candidate_imf_count : Int32
+  max_imf_abs_diff : Double
+  max_residue_abs_diff : Double
+  per_imf_max_diff : Array[Double]
+  per_imf_rmse : Array[Double]
+  tolerance : Double
+  failures : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct EemdConfig {
+  emd : EmdConfig
+  trials : Int32
+  noise_width : Double
+  seed : UInt64
+}
+pub fn EemdConfig::default() -> Self
+pub fn EemdConfig::validate(Self) -> Result[Unit, PyEmdError]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct EmdAuditCertificate {
+  certified : Bool
+  algorithm : String
+  sample_count : Int32
+  imf_count : Int32
+  max_abs_reconstruction_error : Double
+  rmse_reconstruction_error : Double
+  signal_energy : Double
+  imf_plus_residue_energy : Double
+  energy_identity_error : Double
+  index_of_orthogonality : Double
+  signed_orthogonality_index : Double
+  residue_is_monotonic : Bool
+  residue_extrema_count : Int32
+  all_imfs_consistent : Bool
+  imf_audits : Array[ImfAuditEntry]
+  failures : Array[String]
+  digest_sha256_hex : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct EmdConfig {
+  spline_kind : SplineKind
+  boundary : ExtremaBoundary
+  nbsym : Int32
+  max_imf : Int32
+  max_iteration : Int32
+  std_thr : Double
+  svar_thr : Double
+  energy_ratio_thr : Double
+  range_thr : Double
+  total_power_thr : Double
+  use_rilling : Bool
+  rilling_theta1 : Double
+  rilling_theta2 : Double
+  rilling_alpha : Double
+  s_number : Int32
+  fixe : Int32
+  extrema_detection : String
+}
+pub fn EmdConfig::default() -> Self
+pub fn EmdConfig::rilling(theta1? : Double, theta2? : Double, alpha? : Double, spline_kind? : SplineKind, max_imf? : Int32) -> Self
+pub fn EmdConfig::validate(Self) -> Result[Unit, PyEmdError]
+pub fn EmdConfig::with_s_number(Int32, spline_kind? : SplineKind, max_imf? : Int32) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum ExtremaBoundary {
+  Mirror
+  Symmetric
+  Clamped
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ExtremaResult {
+  max_indices : Array[Int32]
+  min_indices : Array[Int32]
+  zero_crossings : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct HilbertMode {
+  imf_index : Int32
+  analytic_real : Array[Double]
+  analytic_imag : Array[Double]
+  amplitude : Array[Double]
+  phase_wrapped : Array[Double]
+  phase_unwrapped : Array[Double]
+  instantaneous_freq_hz : Array[Double]
+  mean_freq_hz : Double
+  energy : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct HilbertSpectrum {
+  time : Array[Double]
+  sample_rate_hz : Double
+  modes : Array[HilbertMode]
+  freq_bins_hz : Array[Double]
+  marginal_spectrum : Array[Double]
+  time_bin_centers : Array[Double]
+  time_freq_matrix : Array[Array[Double]]
+  max_freq_hz : Double
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ImfAuditEntry {
+  imf_index : Int32
+  n_maxima : Int32
+  n_minima : Int32
+  n_zero_crossings : Int32
+  extrema_zc_diff : Int32
+  energy : Double
+  energy_fraction : Double
+  rms : Double
+  proto_imf_valid : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum PyEmdError {
+  EmptySignal(String)
+  InsufficientSamples(Int32, Int32)
+  LengthMismatch(Int32, Int32)
+  NonFiniteValue(String, Int32)
+  NonMonotonicTime(Int32, Double, Double)
+  InvalidConfig(String)
+  ParseError(Int32, String)
+  UnknownSignalName(String)
+  RenderError(String)
+  AuditError(String)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum SplineKind {
+  NotAKnot
+  Natural
+  Akima
+  PiecewiseLinear
+}
+pub fn SplineKind::as_str(Self) -> String
+
+pub struct SplitMix64 {
+  mut state : UInt64
+  mut has_spare : Bool
+  mut spare : Double
+}
+pub fn SplitMix64::gaussian_array(Self, Int32) -> Array[Double]
+pub fn SplitMix64::new(UInt64) -> Self
+pub fn SplitMix64::next_gaussian(Self) -> Double
+pub fn SplitMix64::next_u64(Self) -> UInt64
+pub fn SplitMix64::next_uniform_open(Self) -> Double
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct TimeSeries {
+  time : Array[Double]
+  values : Array[Double]
+  time_unit : String
+  sample_rate_hz : Double
+  label : String
+}
+
+// Type aliases
+
+// Traits
