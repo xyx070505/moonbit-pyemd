@@ -1,0 +1,14 @@
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
+
+import {
+  "moonport/pyemd",
+  "moonbitlang/core/math",
+  "moonbitlang/core/string",
+  "moonbitlang/core/json",
+}
+
+options(
+  link: { "js": { "format": "cjs" } },
+)
