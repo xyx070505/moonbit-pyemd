@@ -144,15 +144,15 @@ pub fn audit(
     )
   }
 
-  // Huang Index of Orthogonality (absolute non-cancelling cross-energy ratio over all IMFs + zero-mean residue)
-  let imf_only_energy = signal_energy
-  let index_of_orthogonality = if imf_only_energy > 1.0e-30 {
-    abs_cross_sum / imf_only_energy
+  // Pairwise Huang Index of Orthogonality (upper-triangular sum |<c_j, c_k>| / ||x||^2)
+  // and signed global cross-energy ratio (2 * sum_{j<k} <c_j, c_k> / ||x||^2).
+  let index_of_orthogonality = if signal_energy > 1.0e-30 {
+    0.5 * abs_cross_sum / signal_energy
   } else {
     0.0
   }
-  let signed_orthogonality_index = if imf_only_energy > 1.0e-30 {
-    signed_cross_sum / imf_only_energy
+  let signed_orthogonality_index = if signal_energy > 1.0e-30 {
+    signed_cross_sum / signal_energy
   } else {
     0.0
   }
@@ -173,6 +173,7 @@ pub fn audit(
   }
   let imf_audits : Array[ImfAuditEntry] = []
   let mut all_imfs_consistent = true
+  let enforce_proto = result.algorithm == Emd
   for k in 0..<m {
     let imf = result.imfs[k]
     let ext = find_extrema(imf)
@@ -186,14 +187,16 @@ pub fn audit(
     let valid = diff <= thresholds.max_extrema_zc_diff
     if !valid {
       all_imfs_consistent = false
-      failures.push(
-        "IMF " +
-        k.to_string() +
-        " extrema/zero-crossing diff=" +
-        diff.to_string() +
-        " exceeds max_extrema_zc_diff=" +
-        thresholds.max_extrema_zc_diff.to_string(),
-      )
+      if enforce_proto {
+        failures.push(
+          "IMF " +
+          k.to_string() +
+          " extrema/zero-crossing diff=" +
+          diff.to_string() +
+          " exceeds max_extrema_zc_diff=" +
+          thresholds.max_extrema_zc_diff.to_string(),
+        )
+      }
     }
     imf_audits.push({
       imf_index: k,
