@@ -1,0 +1,5 @@
+import {
+  "moonport/pyemd",
+}
+
+pkgtype(kind: "executable")
