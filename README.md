@@ -1,6 +1,6 @@
 # MoonBit PyEMD (`moonport/pyemd`)
 
-Clean-room pure MoonBit 1.0 port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) for **Empirical Mode Decomposition (`EMD`)**, **Ensemble EMD (`EEMD`)**, **Complete Ensemble EMD with Adaptive Noise (`CEEMDAN`)**, and the **Hilbert-Huang Transform (`HHT`)**.
+Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) for **Empirical Mode Decomposition (`EMD`)**, **Ensemble EMD (`EEMD`)**, **Complete Ensemble EMD with Adaptive Noise (`CEEMDAN`)**, and the **Hilbert-Huang Transform (`HHT`)** (built for MoonBit 1.0).
 
 - **Zero third-party runtime dependencies** (only `moonbitlang/core`), **zero C FFI**.
 - **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` under `--deny-warn`.
