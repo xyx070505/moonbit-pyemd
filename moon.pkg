@@ -1,5 +1,3 @@
 import {
   "moonbitlang/core/math",
-  "moonbitlang/core/strconv",
-  "moonbitlang/core/json",
 }
