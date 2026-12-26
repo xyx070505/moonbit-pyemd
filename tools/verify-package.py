@@ -38,6 +38,7 @@ REQUIRED = (
     "NOTICE",
     "SOURCES.md",
     "tools/pyemd.cjs",
+    "tools/bench_perf.py",
     "examples/chirp_combo.csv",
     "examples/ecg_wander.csv",
     "examples/bearing_fault.csv",

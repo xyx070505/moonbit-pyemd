@@ -3,7 +3,7 @@
 Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) for **Empirical Mode Decomposition (`EMD`)**, **Ensemble EMD (`EEMD`)**, **Complete Ensemble EMD with Adaptive Noise (`CEEMDAN`)**, and the **Hilbert-Huang Transform (`HHT`)** (built for MoonBit 1.0).
 
 - **Zero third-party runtime dependencies** (only `moonbitlang/core`), **zero C FFI**.
-- **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` under `--deny-warn`.
+- **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` (tested on `moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn`.
 - **Fail-closed engineering**: 1-based line diagnostics on CSV/TSV/JSON inputs, physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
 > **Pre-submission package status**: `moonport/pyemd@0.1.0` is currently a local pre-submission placeholder namespace. It has not yet been published to `mooncakes.io`; bind a publishable account namespace and run `moon publish` before advertising registry installation.
@@ -56,6 +56,9 @@ moon run cmd/bearing_fault --target native
 
 # Export self-contained offline HTML5 report (IMFs + Hilbert-Huang spectrum)
 moon run cmd/render_report --target wasm-gc > chirp_report.html
+
+# Measure 5-run median Release performance across JS, Wasm-GC, and Native
+python3 tools/bench_perf.py
 ```
 
 ### 3. Node.js CLI (`tools/pyemd.cjs`)

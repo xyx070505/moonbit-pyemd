@@ -80,6 +80,9 @@ jobs:
           moon run cmd/render_report --target wasm-gc > /tmp/pyemd_report.html
           head -n 5 /tmp/pyemd_report.html
 
+      - name: Run 3-backend Release performance benchmark
+        run: python3 tools/bench_perf.py
+
       - name: Run independent Python + NumPy/SciPy oracle, 3-backend parity, and upstream PyEMD cross-check
         run: |
           python3 verification/verify_oracle.py

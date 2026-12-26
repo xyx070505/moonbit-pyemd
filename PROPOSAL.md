@@ -14,7 +14,7 @@
 
 ## 2. 项目简介
 
-`moonbit-pyemd` 是面向非线性、非平稳时间序列分析的 Clean-Room 纯 MoonBit 1.0 科学计算核心库，忠实移植自 Python 经典库 `laszukdawid/PyEMD`（Apache-2.0）的核心算法栈并完成工程化增强。库内零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI，要求 `moonc >= 1.0.0-rc1` 并在全部三后端（`js`、`wasm-gc`、`native`）通过 `--deny-warn` 全量编译与测试。
+`moonbit-pyemd` 是面向非线性、非平稳时间序列分析的 Clean-Room 纯 MoonBit 1.0 科学计算核心库，忠实移植自 Python 经典库 `laszukdawid/PyEMD`（Apache-2.0）的核心算法栈并完成工程化增强。库内零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI，要求 `moonc >= 1.0.0-rc1`（已于最新官方 `moonc v1.0.0-rc3+59b6157b9` 实测全绿）并在全部三后端（`js`、`wasm-gc`、`native`）通过 `--deny-warn` 全量编译与测试。
 
 核心交付物涵盖：
 1. **极值检测与 Rilling 镜像边界延拓**（`extrema.mbt`）：支持平台极值中点处理、过零点统计、3 点抛物线亚采样顶点细化（`parabol`）以及 `Mirror` / `Symmetric` / `Clamped` 三种边界延拓，抑制样条端点发散；
@@ -108,7 +108,8 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 
 ### 5.2 自动化验证矩阵汇总
 
-- **MoonBit 单元测试与可执行文档测试**：共 **35 个测试**（30 个核心/边界/不变性测试 + 5 个 `README.mbt.md` `mbt check` 文档测试），在 `js`、`wasm-gc`、`native` 三后端均 **35/35 通过**且 `--deny-warn` 零告警；
+- **MoonBit 单元测试与可执行文档测试**：共 **35 个测试**（30 个核心/边界/不变性测试 + 5 个 `README.mbt.md` `mbt check` 文档测试），在 `moonc v1.0.0-rc3` 的 `js`、`wasm-gc`、`native` 三后端均 **35/35 通过**且 `--deny-warn` 零告警；
+- **三后端 Release 性能实测（`tools/bench_perf.py`，5 次中位数）**：`cmd/main`（512 点调频 EMD+HHT+审计）`js=123.37 ms` / `wasm-gc=51.77 ms` / `native=36.10 ms`（Native 较 JS 提速 3.42×）；`cmd/bearing_fault`（512 点 16 试次 EEMD+包络解调）`js=310.93 ms` / `wasm-gc=107.14 ms` / `native=69.04 ms`（Native 较 JS 提速 4.50×）；
 - **独立数值 Oracle 校验**：`verification/verify_oracle.py`（Python 3.13 + NumPy 2.5 + SciPy 1.18）全项通过；`verification/verify_pyemd.py` 在 `.github/workflows/ci.yml` 中安装上游 `EMD-signal` 后执行 `--strict` 直接交叉比对；
 - **包归档与对抗变异门禁**：`tools/ci-package.py` + `tools/verify-package.py` 校验 `moon package --list` 真实归档（含 OSI Apache-2.0 `LICENSE` SHA-256 与 `NOTICE` 上游归属），并拒绝全部 **9 个对抗变异包**。
 
@@ -148,4 +149,4 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 
 - **GitHub 仓库 URL**：`https://github.com/moonport/moonbit-pyemd`
 - **Mooncakes 包发布状态（如实声明）**：当前 `moon.mod` 中的 `moonport/pyemd@0.1.0` 为**本地预提交占位命名空间**，尚未发布至 `mooncakes.io`；待正式绑定可发布账号并通过 `moon publish` 上线后，方支持从 `mooncakes.io` 安装使用（当前仅可通过本地仓库及 `examples/public_consumer` 工作区验证）。
-- **提交记录与 CI 覆盖**：仓库在 `main` 分支包含 **10 个阶段清晰、可追溯的 Git 提交**（脚手架与许可证 → 核心数学与样条 → EMD/EEMD/CEEMDAN/HHT 算法 → 解析/审计/可视化 → 30 项核心单测 → 4 个 `cmd/*` 演示与独立消费包 → JS CJS 绑定与 CLI → `.mbti` 冻结与 CI/Oracle 工具链 → 文档与可执行 `README.mbt.md` → 申报书与最终对齐）。`.github/workflows/ci.yml` 完整覆盖 11 步门禁：`moonc >= 1.0.0-rc1` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 35 项测试（含 `README.mbt.md`）、三后端 release 构建、`moon package` + 9 变异包门禁、27 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。
+- **提交记录与 CI 覆盖**：仓库在 `main` 分支包含 **11 个阶段清晰、可追溯的 Git 提交**（脚手架与许可证 → 核心数学与样条 → EMD/EEMD/CEEMDAN/HHT 算法 → 解析/审计/可视化 → 30 项核心单测 → 4 个 `cmd/*` 演示与独立消费包 → JS CJS 绑定与 CLI → `.mbti` 冻结与 CI/Oracle 工具链 → 文档与可执行 `README.mbt.md` → 申报书同步 → `moonc v1.0.0-rc3` 接口更新与 `tools/bench_perf.py` 三后端性能基准）。`.github/workflows/ci.yml` 完整覆盖 12 步门禁：`moonc >= 1.0.0-rc1` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 35 项测试（含 `README.mbt.md`）、三后端 release 构建、`moon package` + 9 变异包门禁、27 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。

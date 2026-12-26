@@ -1,6 +1,6 @@
 # Verification & Empirical Validation Report (`VALIDATION.md`)
 
-This document records the empirically measured verification results for **`moonbit-pyemd`** (`moonport/pyemd@0.1.0`) under MoonBit `moonc v1.0.0-rc1` (`moon 0.1.20261126`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
+This document records the empirically measured verification results for **`moonbit-pyemd`** (`moonport/pyemd@0.1.0`) under MoonBit `moonc v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`, `moonrun 0.1.20261218`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
 
 ---
 
@@ -43,6 +43,15 @@ External Python/SciPy reference engines run **strictly offline** in `verificatio
 | `cmd/ecg_wander` (CEEMDAN 16 trials) | 6 IMFs, `rec_err=2.22e-16`, Certified | 6 IMFs, Certified | 6 IMFs, Certified | Exact IMF count & numerical parity `< 1e-10` |
 | `cmd/bearing_fault` (EEMD 16 trials) | 5 IMFs, `fault_hz=12.0 Hz`, `rec_err=2.22e-16`, Certified | 5 IMFs, `fault_hz=12.0 Hz`, Certified | 5 IMFs, `fault_hz=12.0 Hz`, Certified | Exact `12 Hz` fault recovery & parity `< 1e-10` |
 | `examples/public_consumer` (`tools/ci-public-consumer.py`) | 2 IMFs, Certified, `html=24981 B` | 2 IMFs, Certified, `html=24981 B` | 2 IMFs, Certified, `html=24981 B` | JS & Wasm-GC bit-exact SHA-256 on EMD/EEMD; Native `< 1e-12` (1-ULP platform `libm` trig) |
+
+### Release End-to-End Performance Benchmark (`tools/bench_perf.py`, 5-Run Median under `moonc v1.0.0-rc3`)
+
+Each workload runs a warmup pass (asserting `certified == true`) followed by 5 timed end-to-end Release process executions across `js` (Node.js `v24.18.0`), `wasm-gc` (`moonrun 0.1.20261218`), and `native` release binary:
+
+| Workload | `js` Median (Min) | `wasm-gc` Median (Min) | `native` Median (Min) | Native vs JS Speedup |
+|---|---|---|---|---|
+| `cmd/main` (512-pt `chirp_combo` EMD + HHT + SHA-256 audit) | `123.37 ms` (`118.63 ms`) | `51.77 ms` (`49.87 ms`) | `36.10 ms` (`25.16 ms`) | **3.42×** |
+| `cmd/bearing_fault` (512-pt 16-trial EEMD + Hilbert envelope demodulation) | `310.93 ms` (`283.01 ms`) | `107.14 ms` (`101.78 ms`) | `69.04 ms` (`62.56 ms`) | **4.50×** |
 
 ---
 

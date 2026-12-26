@@ -83,12 +83,18 @@ def main() -> int:
 
         py_emd = EMD(spline_kind="cubic")
         py_all = py_emd.emd(s, t)
-        py_imfs = [py_all[k] for k in range(py_all.shape[0] - 1)]
-        py_res = py_all[-1]
+        if py_all.ndim == 1:
+            py_all = py_all[np.newaxis, :]
+        if py_all.shape[0] == 1:
+            py_imfs = [py_all[0]]
+            py_res = s - py_all[0]
+        else:
+            py_imfs = [py_all[k] for k in range(py_all.shape[0] - 1)]
+            py_res = py_all[-1]
 
-        # Compare primary modes (IMF 0 correlation > 0.99 on well-separated benchmarks)
+        # Compare primary modes (IMF 0 correlation > 0.98 on well-separated benchmarks)
         corr0 = pearson_corr(mb_imfs[0], py_imfs[0])
-        rec_mb = float(np.max(np.abs(sum(mb_imfs, mb_res) - s)))
+        rec_mb = float(np.max(np.abs(np.sum(mb_imfs, axis=0) + mb_res - s)))
         rec_py = float(np.max(np.abs(np.sum(py_all, axis=0) - s)))
         print(
             f"[PASS] EMD '{sig_name:11s}' vs upstream PyEMD | mb_imfs={len(mb_imfs)}, py_imfs={len(py_imfs)} "
@@ -110,7 +116,7 @@ def main() -> int:
     )
     t = np.asarray(mb_eemd["result"]["time"], dtype=np.float64)
     s = np.asarray(mb_eemd["result"]["signal"], dtype=np.float64)
-    py_eemd = EEMD(trials=25, noise_width=0.04)
+    py_eemd = EEMD(trials=25, noise_width=0.04, parallel=False)
     py_eemd.noise_seed(20261225)
     py_e_imfs = py_eemd.eemd(s, t, max_imf=3)
     corr_e0 = pearson_corr(np.asarray(mb_eemd["result"]["imfs"][0]), py_e_imfs[0])
@@ -122,7 +128,7 @@ def main() -> int:
         "run_decompose_signal_json",
         ["ceemdan", "two_tone", 256.0, 256, "not_a_knot", "mirror", 3, 20, 0.05, 0.005, "20261225", False, 0, 0, "simple"],
     )
-    py_ce = CEEMDAN(trials=20, epsilon=0.005)
+    py_ce = CEEMDAN(trials=20, epsilon=0.005, parallel=False)
     py_ce.noise_seed(20261225)
     py_c_imfs = py_ce.ceemdan(s, t, max_imf=3)
     corr_c0 = pearson_corr(np.asarray(mb_ce["result"]["imfs"][0]), py_c_imfs[0])
