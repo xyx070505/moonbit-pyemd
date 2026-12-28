@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Production CLI subprocess contract & boundary test suite for tools/pyemd.cjs (27 checks)."""
+"""Production CLI subprocess contract & boundary test suite for tools/pyemd.cjs (34 checks)."""
 
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def main() -> int:
         checks += 1
 
         # 22. Strict invalid UTF-8 bytes rejected with exit 2 (never silently replaced)
-        rc, _, err = run_cli(["emd", "--stdin"], stdin_bytes=b"\xff\xfe\x80\x81")
+        rc, _, err = run_cli(["emd", "--stdin"], stdin_bytes=b"\x80\x81\xc3\x28")
         assert rc == 2 and "Invalid UTF-8" in err
         checks += 1
 
@@ -223,6 +223,69 @@ def main() -> int:
         rc2, _, _ = run_cli(["emd", "--bogus-flag", str(EX / "two_tone_ms.csv")])
         rc3, _, _ = run_cli(["emd", str(tdp / "does_not_exist.csv")])
         assert rc1 == 2 and rc2 == 2 and rc3 == 2
+        checks += 1
+
+        # 28. UTF-16 LE BOM stdin CSV decodes cleanly and matches UTF-8 EMD SHA-256 identically
+        utf8_txt = (EX / "two_tone_ms.csv").read_text(encoding="utf-8")
+        rc_ref, out_ref, _ = run_cli(["emd", str(EX / "two_tone_ms.csv")])
+        assert rc_ref == 0
+        sha_ref = json.loads(out_ref)["audit"]["digest_sha256_hex"]
+
+        utf16_le = b"\xff\xfe" + utf8_txt.encode("utf-16-le")
+        rc_le, out_le, _ = run_cli(["emd", "--stdin"], stdin_bytes=utf16_le)
+        assert rc_le == 0 and json.loads(out_le)["audit"]["digest_sha256_hex"] == sha_ref
+        checks += 1
+
+        # 29. UTF-16 BE BOM file CSV decodes cleanly and matches UTF-8 EMD SHA-256 identically
+        be_path = tdp / "two_tone_utf16be.csv"
+        be_path.write_bytes(b"\xfe\xff" + utf8_txt.encode("utf-16-be"))
+        rc_be, out_be, _ = run_cli(["emd", str(be_path)])
+        assert rc_be == 0 and json.loads(out_be)["audit"]["digest_sha256_hex"] == sha_ref
+        checks += 1
+
+        # 30. Truncated odd-byte UTF-16 LE BOM rejected fail-closed with exit 2
+        rc_odd, _, err_odd = run_cli(["emd", "--stdin"], stdin_bytes=b"\xff\xfe\x30")
+        assert rc_odd == 2 and "UTF-16LE" in err_odd
+        checks += 1
+
+        # 31. Unknown '=' semantic directive (# UNIT = ms) rejected fail-closed with exit 2
+        rc_eq, out_eq, _ = run_cli(["emd", "--stdin"], stdin_bytes=b"# UNIT = ms\n0,1\n1,-1\n2,1\n3,-1\n")
+        assert rc_eq == 2 and json.loads(out_eq)["ok"] is False
+        checks += 1
+
+        # 32. Directive vs header time-unit conflict (# TIME_UNIT: s + time_ms,value) rejected with exit 2
+        rc_conf, out_conf, _ = run_cli(
+            ["emd", "--stdin"],
+            stdin_bytes=b"# TIME_UNIT: s\ntime_ms,value\n0,1\n10,-1\n20,1\n30,-1\n",
+        )
+        assert rc_conf == 2 and json.loads(out_conf)["ok"] is False
+        checks += 1
+
+        # 33. hht/audit/render-svg/render-html forward --rilling/--extrema/--max-freq & reject conflicting stop modes
+        rc_hht_r, out_hht_r, _ = run_cli(
+            ["hht", "--signal", "two_tone", "--samples", "256", "--rilling", "--extrema", "parabol", "--max-freq", "40"]
+        )
+        assert rc_hht_r == 0 and abs(json.loads(out_hht_r)["spectrum"]["max_freq_hz"] - 40.0) < 1e-12
+        rc_svg_f, out_svg_f, _ = run_cli(
+            ["render-svg", "--signal", "two_tone", "--samples", "256", "--kind", "hht", "--rilling", "--max-freq", "35"]
+        )
+        assert rc_svg_f == 0 and "f_max=35.0 Hz" in out_svg_f
+        rc_conflict, out_conflict, _ = run_cli(
+            ["hht", "--signal", "two_tone", "--samples", "256", "--rilling", "--fixe", "5"]
+        )
+        assert rc_conflict == 2 and json.loads(out_conflict)["ok"] is False
+        checks += 1
+
+        # 34. Self-contained sample-unit CSV roundtrip (embeds # SAMPLE_RATE) without --sample-rate override
+        sample_csv = (
+            "# LABEL: sample_self_contained\n"
+            "# TIME_UNIT: sample\n"
+            "# SAMPLE_RATE: 100\n"
+            "time,value\n"
+            "0,1.0\n1,-1.0\n2,1.0\n3,-1.0\n4,1.0\n5,-1.0\n6,1.0\n7,-1.0\n"
+        ).encode("utf-8")
+        rc_smp, out_smp, _ = run_cli(["emd", "--stdin"], stdin_bytes=sample_csv)
+        assert rc_smp == 0 and abs(json.loads(out_smp)["sample_rate_hz"] - 100.0) < 1e-12
         checks += 1
 
     print(f"PASS All {checks} CLI consumer contract & boundary checks passed!")

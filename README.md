@@ -4,9 +4,9 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 
 - **Zero third-party runtime dependencies** (only `moonbitlang/core`), **zero C FFI**.
 - **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` (tested on `moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn`.
-- **Fail-closed engineering**: 1-based line diagnostics on CSV/TSV/JSON inputs, physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
+- **Fail-closed engineering**: Pure MoonBit UTF-8 / UTF-16 LE & BE BOM byte decoder (`parse_timeseries_bytes`), 1-based line diagnostics on CSV/TSV/JSON inputs (rejecting unknown `# KEY: VAL` / `# KEY = VAL` directives and header-vs-directive unit conflicts), physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, self-contained `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate` with NaN-proof `AuditThresholds::validate`), selective IMF reconstruction (`reconstruct_selected`), Hilbert envelope demodulation (`envelope_spectrum`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
-> **Published on Mooncakes.io**: [`xyx070505/pyemd@0.1.0`](https://mooncakes.io/docs/xyx070505/pyemd) (`moon add xyx070505/pyemd@0.1.0`) — verified live (`HTTP 200`) with green 3-backend GitHub Actions CI ([Run `52293015253`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52293015253)).
+> **Package status**: `xyx070505/pyemd@0.1.0` is live on [Mooncakes.io](https://mooncakes.io/docs/xyx070505/pyemd); `0.2.0` (UTF-16 LE/BE BOM decoding, `reconstruct_selected`, `envelope_spectrum`, and hardened CLI/audit gates) is ready for CI verification and `moon publish`.
 
 ---
 
@@ -17,9 +17,9 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 | **Extrema & Boundary Extension** | `extrema.mbt` | Strict local maxima/minima with exact flat-plateau midpoint handling, zero-crossings, 3-point parabolic vertex refinement (`parabol`), and Rilling (2003) `Mirror`, `Symmetric`, and `Clamped` boundary extensions. |
 | **Envelope Splines** | `spline.mbt` | $O(n)$ tridiagonal `NotAKnot` cubic spline (exact `scipy.interpolate.CubicSpline` parity: `6.11e-16`), `Natural` cubic spline (`4.44e-16`), `Akima` 1D $C^1$ spline (`5.00e-16`), and `PiecewiseLinear` (`0.00e+00`). |
 | **Adaptive Decomposition** | `emd.mbt`, `eemd.mbt`, `prng.mbt` | `emd` (Cauchy/SD + scaled variance, Rilling `(theta1, theta2, alpha)`, Huang S-number, `FIXE`), deterministic `eemd` & Torres (2011) `ceemdan` driven by `SplitMix64` + Box-Muller Gaussian white noise with exact additive reconstruction (`<= 4.44e-16`). |
-| **Hilbert-Huang Transform** | `hilbert.mbt` | Pure MoonBit Radix-2 + arbitrary-length **Bluestein Chirp-Z FFT** ($O(N \log N)$ for prime/odd/composite $N$), Marple (1999) Discrete Hilbert Transform (`8.68e-14` vs `scipy.signal.hilbert`), phase unwrapping, instantaneous frequency (`2.26e-12` Hz), marginal spectrum $h(f)$, and 2D time-frequency matrix $H(f, t)$. |
-| **Fail-Closed I/O & Benchmarks** | `parser.mbt`, `signals.mbt` | CSV/TSV/JSON parser with UTF-8 BOM, CRLF/LF, Fortran `D`-exponents, `# TIME_UNIT`/`# SAMPLE_RATE`/`# LABEL` scaling, rejection of unknown semantic directives & `NaN`/`Inf`/`U+FFFD`, plus 8 built-in deterministic benchmark signals. |
-| **Audit Certificate & Diff Gate** | `audit.mbt` | Independent `audit()` checking additive reconstruction, exact inner-product energy identity, Huang Index of Orthogonality (IO), per-IMF extrema/zero-crossing consistency, residue monotonicity, and FIPS 180-4 SHA-256 digest; `diff_results()` snapshot regression comparator. |
+| **Hilbert-Huang Transform** | `hilbert.mbt` | Pure MoonBit Radix-2 + arbitrary-length **Bluestein Chirp-Z FFT** ($O(N \log N)$ for prime/odd/composite $N$), Marple (1999) Discrete Hilbert Transform (`8.68e-14` vs `scipy.signal.hilbert`), phase unwrapping, instantaneous frequency (`2.26e-12` Hz), `envelope_spectrum()` demodulation (`7.18e-13` vs SciPy/NumPy), trapezoidal non-uniform marginal spectrum $h(f)$, and 2D time-frequency matrix $H(f, t)$. |
+| **Fail-Closed I/O & Benchmarks** | `parser.mbt`, `signals.mbt` | Pure MoonBit `parse_timeseries_bytes` (UTF-8/BOM + UTF-16 LE/BE BOM), CSV/TSV/JSON parser with CRLF/LF, Fortran `D`-exponents, `# TIME_UNIT`/`# SAMPLE_RATE`/`# LABEL` (`:` or `=`), self-contained `sample` CSV roundtrip, conflict & unknown-directive rejection, plus 8 built-in deterministic benchmark signals. |
+| **Audit, Reconstruction & Diff** | `audit.mbt` | Independent `audit()` with `AuditThresholds::validate()` checking additive reconstruction, exact inner-product energy identity, Huang Index of Orthogonality (IO), per-IMF extrema/zero-crossing consistency, residue monotonicity, and FIPS 180-4 SHA-256 digest; `reconstruct_selected()` selective IMF filtering/detrending; `diff_results()` NaN-safe snapshot regression gate. |
 | **Offline Visualization & CLI** | `render.mbt`, `js/api.mbt`, `tools/pyemd.cjs` | Pure MoonBit stacked IMF SVG, Hilbert-Huang Viridis heatmap + marginal spectrum SVG, self-contained offline HTML5 report, and Node.js CJS CLI (`emd`, `eemd`, `ceemdan`, `hht`, `audit`, `diff`, `render-svg`, `render-html`) with deterministic exit codes `0`/`2`/`3`. |
 
 ---
@@ -89,8 +89,8 @@ node tools/pyemd.cjs render-html examples/chirp_combo.csv --out chirp_report.htm
 
 ## Verification & Documentation
 
-- [README.mbt.md](README.mbt.md): Executable `mbt check` API guide (5 doc-tests verified on JS, Wasm-GC, and Native).
-- [VALIDATION.md](VALIDATION.md): Independent Python + NumPy/SciPy oracle measurements, 3-backend parity, 27 CLI contract checks, 9 package mutant rejections, and upstream PyEMD cross-verification protocol.
+- [README.mbt.md](README.mbt.md): Executable `mbt check` API guide (6 doc-tests verified on JS, Wasm-GC, and Native).
+- [VALIDATION.md](VALIDATION.md): Independent Python + NumPy/SciPy oracle measurements, 3-backend parity, 34 CLI contract checks, 9 package mutant rejections, and upstream PyEMD cross-verification protocol.
 - [PROPOSAL.md](PROPOSAL.md): Full 8-section MoonBit Hackathon 2026 specification, dated ecosystem overlap receipt, adjacent-package comparison, and conformance scope.
 - [SOURCES.md](SOURCES.md): Three-tier provenance and legal isolation matrix.
 - [NOTICE](NOTICE) & [LICENSE](LICENSE): Verbatim OSI Apache-2.0 license with upstream `laszukdawid/PyEMD` attribution.

@@ -18,34 +18,23 @@ fn main {
   }).unwrap()
   let hht = @pyemd.hilbert_huang_transform(res).unwrap()
 
-  // Demodulate IMF 0 (structural resonance carrier ~95 Hz): compute FFT of its Hilbert amplitude envelope
+  // Demodulate IMF 0 (structural resonance carrier ~95 Hz) via reusable @pyemd.envelope_spectrum
   let mut peak_fault_hz = 0.0
   let mut carrier_hz = 0.0
   if !hht.modes.is_empty() {
     carrier_hz = hht.modes[0].mean_freq_hz
-    let env = hht.modes[0].amplitude
-    // Remove DC from envelope before FFT peak detection
-    let mut env_mean = 0.0
-    for v in env {
-      env_mean = env_mean + v
-    }
-    env_mean = env_mean / n.to_double()
-    let env_ac = Array::makei(n, fn(i) { env[i] - env_mean })
-    let zeros = Array::make(n, 0.0)
-    let (fr, fi) = @pyemd.fft_complex(env_ac, zeros).unwrap()
+    let (freqs, mags) = @pyemd.envelope_spectrum(res.imfs[0], sample_rate_hz=fs).unwrap()
     let mut best_mag = -1.0
-    let mut best_k = 1
+    let mut best_hz = 0.0
     // Search bearing fault repetition band 5 Hz .. 40 Hz
-    let k_lo = (5.0 * n.to_double() / fs).to_int()
-    let k_hi = (40.0 * n.to_double() / fs).to_int()
-    for k in k_lo..<=k_hi {
-      let mag = fr[k] * fr[k] + fi[k] * fi[k]
-      if mag > best_mag {
-        best_mag = mag
-        best_k = k
+    for k in 1..<freqs.length() {
+      let fk = freqs[k]
+      if fk >= 5.0 && fk <= 40.0 && mags[k] > best_mag {
+        best_mag = mags[k]
+        best_hz = fk
       }
     }
-    peak_fault_hz = best_k.to_double() * fs / n.to_double()
+    peak_fault_hz = best_hz
   }
 
   let out : Json = {

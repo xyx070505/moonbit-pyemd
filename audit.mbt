@@ -19,6 +19,10 @@ pub fn audit(
   result : DecomposeResult,
   thresholds~ : AuditThresholds = AuditThresholds::default(),
 ) -> Result[EmdAuditCertificate, PyEmdError] {
+  match thresholds.validate() {
+    Err(e) => return Err(e)
+    Ok(_) => ()
+  }
   let n = result.signal.length()
   if n == 0 {
     return Err(AuditError("Cannot audit empty decomposition (0 samples)"))
@@ -247,6 +251,106 @@ pub fn audit(
 }
 
 ///|
+fn validate_decompose_arrays(
+  res : DecomposeResult,
+  tag : String,
+) -> Result[Unit, PyEmdError] {
+  let n = res.signal.length()
+  if res.residue.length() != n {
+    return Err(
+      AuditError(
+        tag +
+        " residue length " +
+        res.residue.length().to_string() +
+        " != signal length " +
+        n.to_string(),
+      ),
+    )
+  }
+  for i in 0..<n {
+    if !is_finite_double(res.signal[i]) {
+      return Err(NonFiniteValue(tag + ".signal", i + 1))
+    }
+    if !is_finite_double(res.residue[i]) {
+      return Err(NonFiniteValue(tag + ".residue", i + 1))
+    }
+  }
+  for k in 0..<res.imfs.length() {
+    if res.imfs[k].length() != n {
+      return Err(
+        AuditError(
+          tag +
+          " IMF " +
+          k.to_string() +
+          " length " +
+          res.imfs[k].length().to_string() +
+          " != signal length " +
+          n.to_string(),
+        ),
+      )
+    }
+    for i in 0..<n {
+      if !is_finite_double(res.imfs[k][i]) {
+        return Err(NonFiniteValue(tag + ".imfs[" + k.to_string() + "]", i + 1))
+      }
+    }
+  }
+  Ok(())
+}
+
+///|
+/// Reconstruct a filtered or detrended signal by summing selected IMF indices (0-based)
+/// and optionally the residual trend. Fail-closed on out-of-range or duplicate indices.
+pub fn reconstruct_selected(
+  result : DecomposeResult,
+  include_imfs : Array[Int32],
+  include_residue~ : Bool = false,
+) -> Result[Array[Double], PyEmdError] {
+  let n = result.signal.length()
+  if n == 0 {
+    return Err(EmptySignal("Cannot reconstruct from empty decomposition"))
+  }
+  match validate_decompose_arrays(result, "reconstruct") {
+    Err(e) => return Err(e)
+    Ok(_) => ()
+  }
+  let m = result.imfs.length()
+  let seen = Array::make(m, false)
+  let out = Array::make(n, 0.0)
+  for idx in include_imfs {
+    if idx < 0 || idx >= m {
+      return Err(
+        InvalidConfig(
+          "IMF index " +
+          idx.to_string() +
+          " out of range [0, " +
+          m.to_string() +
+          ")",
+        ),
+      )
+    }
+    if seen[idx] {
+      return Err(
+        InvalidConfig(
+          "Duplicate IMF index " + idx.to_string() + " in selection",
+        ),
+      )
+    }
+    seen[idx] = true
+    let imf = result.imfs[idx]
+    for i in 0..<n {
+      out[i] = out[i] + imf[i]
+    }
+  }
+  if include_residue {
+    for i in 0..<n {
+      out[i] = out[i] + result.residue[i]
+    }
+  }
+  Ok(out)
+}
+
+///|
 /// Compare two decomposition snapshots (`baseline` vs `candidate`) within `tolerance` for CI regression gating.
 pub fn diff_results(
   baseline : DecomposeResult,
@@ -255,6 +359,14 @@ pub fn diff_results(
 ) -> Result[DiffReport, PyEmdError] {
   if !is_finite_double(tolerance) || tolerance < 0.0 {
     return Err(InvalidConfig("diff tolerance must be finite and >= 0"))
+  }
+  match validate_decompose_arrays(baseline, "baseline") {
+    Err(e) => return Err(e)
+    Ok(_) => ()
+  }
+  match validate_decompose_arrays(candidate, "candidate") {
+    Err(e) => return Err(e)
+    Ok(_) => ()
   }
   let n0 = baseline.signal.length()
   let n1 = candidate.signal.length()

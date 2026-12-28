@@ -18,18 +18,19 @@ fn main {
   }).unwrap()
   let hht = @pyemd.hilbert_huang_transform(res).unwrap()
 
-  // Reconstruct denoised cardiac signal by keeping physiological ECG band IMFs (0.7 Hz .. 40 Hz)
+  // Reconstruct denoised cardiac signal via selective IMF reconstruction (0.7 Hz .. 40 Hz)
   let kept_indices : Array[Int32] = []
-  let denoised = Array::make(n, 0.0)
   for k in 0..<hht.modes.length() {
     let mf = hht.modes[k].mean_freq_hz
     if mf >= 0.7 && mf <= 40.0 {
       kept_indices.push(k)
-      for i in 0..<n {
-        denoised[i] = denoised[i] + res.imfs[k][i]
-      }
     }
   }
+  let denoised = @pyemd.reconstruct_selected(
+    res,
+    kept_indices,
+    include_residue=false,
+  ).unwrap()
   // Baseline wander estimate = original - denoised
   let mut wander_energy = 0.0
   let mut denoised_energy = 0.0

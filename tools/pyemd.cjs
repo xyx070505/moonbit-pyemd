@@ -7,6 +7,8 @@ const path = require("node:path");
 const { TextDecoder } = require("node:util");
 
 const UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
+const UTF16LE_FATAL_DECODER = new TextDecoder("utf-16le", { fatal: true });
+const UTF16BE_FATAL_DECODER = new TextDecoder("utf-16be", { fatal: true });
 
 const HELP_TEXT = `moonbit-pyemd CLI (Clean-Room Pure MoonBit PyEMD: EMD, EEMD, CEEMDAN & Hilbert-Huang Transform)
 
@@ -79,10 +81,47 @@ function loadCore() {
   process.exit(2);
 }
 
-function decodeStrictUtf8(buf, sourceLabel) {
+function decodeStrictText(buf, sourceLabel) {
   if (buf.length === 0) {
     console.error(`Empty input from ${sourceLabel}`);
     process.exit(2);
+  }
+  // Support Windows UTF-16 LE/BE BOM strictly (reject odd lengths & lone surrogates)
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    const body = buf.subarray(2);
+    if (body.length % 2 !== 0) {
+      console.error(`Invalid UTF-16LE byte length in ${sourceLabel}: odd byte count after BOM`);
+      process.exit(2);
+    }
+    try {
+      const text = UTF16LE_FATAL_DECODER.decode(body);
+      if (text.includes("\uFFFD")) {
+        console.error(`Invalid UTF-16LE replacement character in ${sourceLabel}`);
+        process.exit(2);
+      }
+      return text;
+    } catch (err) {
+      console.error(`Invalid UTF-16LE byte sequence in ${sourceLabel}: ${err.message}`);
+      process.exit(2);
+    }
+  }
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const body = buf.subarray(2);
+    if (body.length % 2 !== 0) {
+      console.error(`Invalid UTF-16BE byte length in ${sourceLabel}: odd byte count after BOM`);
+      process.exit(2);
+    }
+    try {
+      const text = UTF16BE_FATAL_DECODER.decode(body);
+      if (text.includes("\uFFFD")) {
+        console.error(`Invalid UTF-16BE replacement character in ${sourceLabel}`);
+        process.exit(2);
+      }
+      return text;
+    } catch (err) {
+      console.error(`Invalid UTF-16BE byte sequence in ${sourceLabel}: ${err.message}`);
+      process.exit(2);
+    }
   }
   try {
     return UTF8_FATAL_DECODER.decode(buf);
@@ -102,7 +141,7 @@ function readTextInput(argPath) {
       console.error(`Failed to read stdin: ${err.message}`);
       process.exit(2);
     }
-    return decodeStrictUtf8(raw, "stdin");
+    return decodeStrictText(raw, "stdin");
   }
   try {
     raw = fs.readFileSync(argPath);
@@ -110,7 +149,7 @@ function readTextInput(argPath) {
     console.error(`Failed to read file '${argPath}': ${err.message}`);
     process.exit(2);
   }
-  return decodeStrictUtf8(raw, `'${argPath}'`);
+  return decodeStrictText(raw, `'${argPath}'`);
 }
 
 function writeFileOutput(destPath, content, exclusive) {
@@ -405,6 +444,10 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
           opts.timeBins,
           opts.maxFreq
@@ -420,6 +463,10 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
           opts.timeBins,
           opts.maxFreq
@@ -451,7 +498,10 @@ function main() {
     } else {
       const inp = resolveSingleInput(opts, "audit");
       const reqMono =
-        opts.requireMonotonic && opts.method === "emd" && opts.maxImf < 0;
+        opts.requireMonotonic &&
+        opts.method === "emd" &&
+        opts.maxImf < 0 &&
+        opts.fixe === 0;
       resStr = inp.isSignal
         ? core.audit_signal_json(
             opts.method,
@@ -465,6 +515,10 @@ function main() {
             opts.noiseWidth,
             opts.epsilon,
             opts.seed,
+            opts.rilling,
+            opts.sNumber,
+            opts.fixe,
+            opts.extrema,
             opts.maxRecErr,
             opts.maxIo,
             reqMono
@@ -480,6 +534,10 @@ function main() {
             opts.noiseWidth,
             opts.epsilon,
             opts.seed,
+            opts.rilling,
+            opts.sNumber,
+            opts.fixe,
+            opts.extrema,
             opts.maxRecErr,
             opts.maxIo,
             reqMono
@@ -523,8 +581,13 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
-          opts.timeBins
+          opts.timeBins,
+          opts.maxFreq
         )
       : core.render_svg_csv(
           opts.method,
@@ -539,8 +602,13 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
-          opts.timeBins
+          opts.timeBins,
+          opts.maxFreq
         );
     if (!out.startsWith("<svg")) {
       process.stderr.write(out + "\n");
@@ -569,8 +637,13 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
-          opts.timeBins
+          opts.timeBins,
+          opts.maxFreq
         )
       : core.render_html_csv(
           opts.method,
@@ -584,8 +657,13 @@ function main() {
           opts.noiseWidth,
           opts.epsilon,
           opts.seed,
+          opts.rilling,
+          opts.sNumber,
+          opts.fixe,
+          opts.extrema,
           opts.freqBins,
-          opts.timeBins
+          opts.timeBins,
+          opts.maxFreq
         );
     if (!out.startsWith("<!DOCTYPE html>")) {
       process.stderr.write(out + "\n");

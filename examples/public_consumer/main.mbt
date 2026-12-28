@@ -7,9 +7,17 @@ fn main {
     samples=256,
   ).unwrap()
 
-  // 1. Unit-invariance CSV roundtrip (ms -> normalized s)
+  // 1. Unit-invariance CSV roundtrip (ms -> UTF-16 LE BOM Bytes -> normalized s)
   let csv_ms = @pyemd.format_timeseries_csv(ts, output_unit="ms").unwrap()
-  let ts_parsed = @pyemd.parse_timeseries(csv_ms).unwrap()
+  let utf16_bytes : Array[Byte] = [b'\xFF', b'\xFE']
+  for ch in csv_ms {
+    let code = ch.to_int()
+    utf16_bytes.push((code & 0xFF).to_byte())
+    utf16_bytes.push(((code >> 8) & 0xFF).to_byte())
+  }
+  let ts_parsed = @pyemd.parse_timeseries_bytes(
+    Bytes::from_array(utf16_bytes),
+  ).unwrap()
 
   // 2. EMD + Audit + HHT
   let emd_res = @pyemd.emd(ts_parsed.values, time=Some(ts_parsed.time)).unwrap()
@@ -59,7 +67,24 @@ fn main {
     },
   ).unwrap()
 
-  // 4. Snapshot JSON round-trip & diff gate
+  // 4. Selective IMF reconstruction, Hilbert envelope spectrum, snapshot JSON & diff gate
+  let all_imf_idx = Array::makei(emd_res.imfs.length(), fn(i) { i })
+  let rebuilt = @pyemd.reconstruct_selected(
+    emd_res,
+    all_imf_idx,
+    include_residue=true,
+  ).unwrap()
+  let mut rec_sel_err = 0.0
+  for i in 0..<ts.values.length() {
+    let d = (rebuilt[i] - ts.values[i]).abs()
+    if d > rec_sel_err {
+      rec_sel_err = d
+    }
+  }
+  let (env_freqs, env_mags) = @pyemd.envelope_spectrum(
+    emd_res.imfs[0],
+    sample_rate_hz=ts.sample_rate_hz,
+  ).unwrap()
   let snap_json = ToJson::to_json(emd_res).stringify()
   let snap_parsed = @pyemd.parse_decompose_snapshot_json(snap_json).unwrap()
   let diff = @pyemd.diff_results(emd_res, snap_parsed, tolerance=1.0e-12).unwrap()
@@ -82,6 +107,9 @@ fn main {
     "ceemdan_sha256": ToJson::to_json(ceemdan_cert.digest_sha256_hex),
     "imf0_mean_freq_hz": ToJson::to_json(hht.modes[0].mean_freq_hz),
     "diff_passed": ToJson::to_json(diff.passed),
+    "reconstruct_selected_err": ToJson::to_json(rec_sel_err),
+    "envelope_bins": ToJson::to_json(env_freqs.length()),
+    "envelope_mag_len": ToJson::to_json(env_mags.length()),
     "svg_bytes": ToJson::to_json(svg.length()),
     "hht_svg_bytes": ToJson::to_json(hht_svg.length()),
     "html_bytes": ToJson::to_json(html.length()),

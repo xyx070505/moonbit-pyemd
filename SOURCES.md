@@ -1,6 +1,6 @@
 # Provenance & Data Sources (`SOURCES.md`)
 
-All source files, fixtures, and verification artifacts in `moonbit-pyemd` (`xyx070505/pyemd@0.1.0`) are classified under the following three-tier provenance matrix.
+All source files, fixtures, and verification artifacts in `moonbit-pyemd` (`xyx070505/pyemd@0.2.0`) are classified under the following three-tier provenance matrix.
 
 ## Three-Tier Provenance Table
 

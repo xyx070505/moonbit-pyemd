@@ -146,3 +146,40 @@ test "readme offline svg and html report export" {
   assert_true(html.contains("CERTIFIED"))
 }
 ```
+
+## 6. Pure MoonBit UTF-16 BOM Decoding, Selective IMF Reconstruction & Envelope Demodulation
+
+```mbt check
+///|
+test "readme utf16 bytes, selective reconstruction, and envelope spectrum" {
+  let ts = @pyemd.generate_signal(
+    "bearing_fault",
+    sample_rate_hz=256.0,
+    samples=256,
+  ).unwrap()
+  let csv_sample = @pyemd.format_timeseries_csv(ts, output_unit="sample").unwrap()
+  let le_bytes : Array[Byte] = [b'\xFF', b'\xFE']
+  for ch in csv_sample {
+    let c = ch.to_int()
+    le_bytes.push((c & 0xFF).to_byte())
+    le_bytes.push(((c >> 8) & 0xFF).to_byte())
+  }
+  let parsed = @pyemd.parse_timeseries_bytes(Bytes::from_array(le_bytes)).unwrap()
+  let res = @pyemd.emd(parsed.values, time=Some(parsed.time)).unwrap()
+
+  let all_idx = Array::makei(res.imfs.length(), fn(i) { i })
+  let detrended = @pyemd.reconstruct_selected(
+    res,
+    all_idx,
+    include_residue=false,
+  ).unwrap()
+  assert_eq(detrended.length(), ts.values.length())
+
+  let (freqs, mags) = @pyemd.envelope_spectrum(
+    res.imfs[0],
+    sample_rate_hz=parsed.sample_rate_hz,
+  ).unwrap()
+  assert_eq(freqs.length(), 129)
+  assert_eq(mags.length(), 129)
+}
+```

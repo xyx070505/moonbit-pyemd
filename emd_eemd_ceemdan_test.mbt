@@ -207,4 +207,21 @@ test "emd/eemd/ceemdan reject invalid inputs and configs fail-closed" {
     })
     is Err(_),
   )
+  // Conflicting stopping criteria fail closed
+  assert_true(
+    @pyemd.emd([1.0, -1.0, 1.0, -1.0], config={
+      ..@pyemd.EmdConfig::default(),
+      use_rilling: true,
+      fixe: 4,
+    })
+    is Err(_),
+  )
+  assert_true(
+    @pyemd.emd([1.0, -1.0, 1.0, -1.0], config={
+      ..@pyemd.EmdConfig::default(),
+      s_number: 3,
+      fixe: 4,
+    })
+    is Err(_),
+  )
 }

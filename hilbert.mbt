@@ -229,6 +229,7 @@ pub fn hilbert_analytic(
 
 ///|
 /// Unwrap a phase sequence in radians by removing `2*pi` discontinuities (matches `numpy.unwrap`).
+/// Non-finite inputs are passed through safely without risking an infinite wrap loop.
 pub fn unwrap_phase(wrapped : Array[Double]) -> Array[Double] {
   let n = wrapped.length()
   if n == 0 {
@@ -239,6 +240,10 @@ pub fn unwrap_phase(wrapped : Array[Double]) -> Array[Double] {
   let two_pi = 2.0 * @math.PI
   let mut offset = 0.0
   for i in 1..<n {
+    if !is_finite_double(wrapped[i]) || !is_finite_double(wrapped[i - 1]) {
+      out[i] = wrapped[i]
+      continue
+    }
     let mut diff = wrapped[i] - wrapped[i - 1]
     while diff > @math.PI {
       offset = offset - two_pi
@@ -321,6 +326,46 @@ pub fn estimate_sample_rate(time : Array[Double]) -> Double {
 }
 
 ///|
+/// Compute the single-sided Hilbert envelope demodulation amplitude spectrum `(freqs_hz, magnitudes)`
+/// of a real signal (analytic envelope `|z(t)|` -> DC removal -> arbitrary-length FFT), matching
+/// `np.fft.rfftfreq(n, 1/fs)` and `np.abs(np.fft.rfft(np.abs(scipy.signal.hilbert(x)) - mean))`.
+pub fn envelope_spectrum(
+  signal : Array[Double],
+  sample_rate_hz~ : Double = 1.0,
+) -> Result[(Array[Double], Array[Double]), PyEmdError] {
+  let n = signal.length()
+  if n < 2 {
+    return Err(InsufficientSamples(n, 2))
+  }
+  if !is_finite_double(sample_rate_hz) || sample_rate_hz <= 0.0 {
+    return Err(InvalidConfig("sample_rate_hz must be finite and > 0"))
+  }
+  let (ar, ai) = match hilbert_analytic(signal) {
+    Err(e) => return Err(e)
+    Ok(pair) => pair
+  }
+  let env = Array::makei(n, fn(i) { (ar[i] * ar[i] + ai[i] * ai[i]).sqrt() })
+  let mut mean = 0.0
+  for v in env {
+    mean = mean + v
+  }
+  mean = mean / n.to_double()
+  let env_ac = Array::makei(n, fn(i) { env[i] - mean })
+  let zeros = Array::make(n, 0.0)
+  let (fr, fi) = match fft_complex(env_ac, zeros) {
+    Err(e) => return Err(e)
+    Ok(pair) => pair
+  }
+  let n_bins = n / 2 + 1
+  let df = sample_rate_hz / n.to_double()
+  let freqs = Array::makei(n_bins, fn(k) { k.to_double() * df })
+  let mags = Array::makei(n_bins, fn(k) {
+    (fr[k] * fr[k] + fi[k] * fi[k]).sqrt()
+  })
+  Ok((freqs, mags))
+}
+
+///|
 /// Compute the Hilbert-Huang Transform (`HHT`) for every IMF in a `DecomposeResult`, producing
 /// instantaneous amplitude, unwrapped phase, instantaneous frequency, marginal Hilbert spectrum `h(f)`,
 /// and binned 2D time-frequency energy matrix `H(f, t)`.
@@ -333,6 +378,19 @@ pub fn hilbert_huang_transform(
   let n = result.time.length()
   if n < 2 {
     return Err(InsufficientSamples(n, 2))
+  }
+  for i in 0..<n {
+    if !is_finite_double(result.time[i]) {
+      return Err(NonFiniteValue("hht.time", i + 1))
+    }
+    if i > 0 && result.time[i] <= result.time[i - 1] {
+      return Err(NonMonotonicTime(i + 1, result.time[i - 1], result.time[i]))
+    }
+  }
+  for k in 0..<result.imfs.length() {
+    if result.imfs[k].length() != n {
+      return Err(LengthMismatch(result.imfs[k].length(), n))
+    }
   }
   if n_freq_bins < 4 || n_freq_bins > 2048 {
     return Err(InvalidConfig("n_freq_bins must be in [4, 2048]"))
@@ -404,7 +462,16 @@ pub fn hilbert_huang_transform(
 
   let marginal = Array::make(n_freq_bins, 0.0)
   let matrix = Array::makei(n_freq_bins, fn(_) { Array::make(n_time_bins, 0.0) })
-  let dt_avg = if n > 1 { t_span / (n - 1).to_double() } else { 1.0 }
+  // Exact local trapezoidal time-step weights (handles both uniform and non-uniform sampling)
+  let dt_weights = Array::makei(n, fn(i) {
+    if i == 0 {
+      0.5 * (result.time[1] - result.time[0])
+    } else if i == n - 1 {
+      0.5 * (result.time[n - 1] - result.time[n - 2])
+    } else {
+      0.5 * (result.time[i + 1] - result.time[i - 1])
+    }
+  })
 
   for mode in modes {
     for i in 0..<n {
@@ -425,7 +492,7 @@ pub fn hilbert_huang_transform(
           tb = 0
         }
         let power = mode.amplitude[i] * mode.amplitude[i]
-        marginal[fb] = marginal[fb] + power * dt_avg
+        marginal[fb] = marginal[fb] + power * dt_weights[i]
         matrix[fb][tb] = matrix[fb][tb] + power
       }
     }

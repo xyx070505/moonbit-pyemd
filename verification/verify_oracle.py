@@ -158,23 +158,46 @@ def verify_hilbert() -> dict[str, float]:
     }
 
 
+def verify_envelope_spectrum() -> float:
+    max_err = 0.0
+    for n in (256, 251):
+        fs = 256.0
+        t = np.arange(n, dtype=np.float64) / fs
+        x = (1.0 + 0.55 * np.cos(2.0 * np.pi * 12.0 * t)) * np.cos(2.0 * np.pi * 78.0 * t)
+        ref_env = np.abs(hilbert(x))
+        ref_ac = ref_env - np.mean(ref_env)
+        ref_freqs = np.fft.rfftfreq(n, d=1.0 / fs)
+        ref_mags = np.abs(np.fft.rfft(ref_ac))
+
+        res = call_js_bridge("envelope_spectrum_oracle_json", [json.dumps(x.tolist()), fs])
+        assert res["ok"] is True, res
+        got_freqs = np.asarray(res["freqs_hz"], dtype=np.float64)
+        got_mags = np.asarray(res["magnitudes"], dtype=np.float64)
+        err = float(max(np.max(np.abs(got_freqs - ref_freqs)), np.max(np.abs(got_mags - ref_mags))))
+        max_err = max(max_err, err)
+        assert err < 1e-11, f"Envelope spectrum mismatch at N={n}: {err:.3e}"
+    print(f"[PASS] Hilbert envelope demodulation spectrum (N=256, prime N=251) vs SciPy/NumPy | max_err = {max_err:.3e}")
+    return max_err
+
+
 def verify_unit_invariance() -> float:
     base_csv_res = call_js_bridge("generate_signal_csv_json", ["two_tone", 256.0, 256, "s"])
     assert base_csv_res["ok"] is True
     base_dec = call_js_bridge(
         "run_decompose_csv_json",
-        ["emd", base_csv_res["csv"], 256.0, "not_a_knot", "mirror", -1, 10, 0.05, 0.005, "", False, 0, 0, "simple"],
+        ["emd", base_csv_res["csv"], 1.0, "not_a_knot", "mirror", -1, 10, 0.05, 0.005, "", False, 0, 0, "simple"],
     )
     assert base_dec["ok"] is True
     base_imfs = np.asarray(base_dec["result"]["imfs"], dtype=np.float64)
     base_res = np.asarray(base_dec["result"]["residue"], dtype=np.float64)
 
     max_unit_drift = 0.0
-    for unit in ("ms", "us", "min", "sample"):
+    # Pass default_sr=1.0 intentionally to prove sample-unit CSV is 100% self-contained via # SAMPLE_RATE
+    for unit in ("ms", "us", "ns", "min", "sample"):
         u_csv = call_js_bridge("generate_signal_csv_json", ["two_tone", 256.0, 256, unit])["csv"]
         u_dec = call_js_bridge(
             "run_decompose_csv_json",
-            ["emd", u_csv, 256.0, "not_a_knot", "mirror", -1, 10, 0.05, 0.005, "", False, 0, 0, "simple"],
+            ["emd", u_csv, 1.0, "not_a_knot", "mirror", -1, 10, 0.05, 0.005, "", False, 0, 0, "simple"],
         )
         assert u_dec["ok"] is True
         imfs_u = np.asarray(u_dec["result"]["imfs"], dtype=np.float64)
@@ -184,7 +207,20 @@ def verify_unit_invariance() -> float:
         max_unit_drift = max(max_unit_drift, drift)
         assert drift < 1e-11, f"Time-unit drift for '{unit}': {drift:.3e}"
 
-    print(f"[PASS] Physical time-unit invariance (s/ms/us/min/sample) | max_drift = {max_unit_drift:.3e}")
+    # Verify UTF-16 LE BOM & UTF-16 BE BOM byte-level invariance through CLI
+    for enc, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
+        proc = subprocess.run(
+            ["node", str(CLI), "emd", "--stdin"],
+            cwd=str(ROOT),
+            input=bom + base_csv_res["csv"].encode(enc),
+            capture_output=True,
+            check=True,
+        )
+        u16 = json.loads(proc.stdout.decode("utf-8"))
+        assert u16["ok"] is True
+        assert u16["audit"]["digest_sha256_hex"] == base_dec["audit"]["digest_sha256_hex"]
+
+    print(f"[PASS] Physical time-unit (s/ms/us/ns/min/sample) & UTF-16 LE/BE BOM invariance | max_drift = {max_unit_drift:.3e}")
     return max_unit_drift
 
 
@@ -283,6 +319,7 @@ def main() -> int:
     verify_license()
     sp_errs = verify_splines()
     h_errs = verify_hilbert()
+    env_err = verify_envelope_spectrum()
     unit_drift = verify_unit_invariance()
     rec_errs = verify_reconstruction_and_determinism()
     backend_summary = verify_three_backend_parity()
@@ -290,6 +327,7 @@ def main() -> int:
     report = {
         "splines": sp_errs,
         "hilbert": h_errs,
+        "envelope_spectrum_max_err": env_err,
         "unit_invariance_max_drift": unit_drift,
         "reconstruction": rec_errs,
         "three_backend_parity": backend_summary,

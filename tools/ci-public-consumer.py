@@ -74,6 +74,9 @@ def main() -> int:
             assert payload["ceemdan_certified"] is True
             assert payload["diff_passed"] is True
             assert payload["emd_max_rec_err"] < 1e-12
+            assert payload["reconstruct_selected_err"] < 1e-12
+            assert payload["envelope_bins"] == 129
+            assert payload["envelope_mag_len"] == 129
             assert payload["svg_bytes"] > 1000
             assert payload["hht_svg_bytes"] > 1000
             assert payload["html_bytes"] > 3000

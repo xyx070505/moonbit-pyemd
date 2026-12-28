@@ -17,11 +17,15 @@ pub fn available_signals() -> Array[String]
 
 pub fn ceemdan(Array[Double], time? : Array[Double]?, config? : CeemdanConfig) -> Result[DecomposeResult, PyEmdError]
 
+pub fn decode_timeseries_bytes(Bytes) -> Result[String, PyEmdError]
+
 pub fn diff_results(DecomposeResult, DecomposeResult, tolerance? : Double) -> Result[DiffReport, PyEmdError]
 
 pub fn eemd(Array[Double], time? : Array[Double]?, config? : EemdConfig) -> Result[DecomposeResult, PyEmdError]
 
 pub fn emd(Array[Double], time? : Array[Double]?, config? : EmdConfig) -> Result[DecomposeResult, PyEmdError]
+
+pub fn envelope_spectrum(Array[Double], sample_rate_hz? : Double) -> Result[(Array[Double], Array[Double]), PyEmdError]
 
 pub fn estimate_sample_rate(Array[Double]) -> Double
 
@@ -55,9 +59,13 @@ pub fn parse_spline_kind(String) -> Result[SplineKind, PyEmdError]
 
 pub fn parse_timeseries(String, default_sample_rate_hz? : Double) -> Result[TimeSeries, PyEmdError]
 
+pub fn parse_timeseries_bytes(Bytes, default_sample_rate_hz? : Double) -> Result[TimeSeries, PyEmdError]
+
 pub fn parse_timeseries_json(String, default_sample_rate_hz? : Double) -> Result[TimeSeries, PyEmdError]
 
 pub fn prepare_envelope_points(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], ExtremaBoundary, Int32) -> (Array[Double], Array[Double], Array[Double], Array[Double])
+
+pub fn reconstruct_selected(DecomposeResult, Array[Int32], include_residue? : Bool) -> Result[Array[Double], PyEmdError]
 
 pub fn render_decomposition_svg(DecomposeResult, EmdAuditCertificate, title? : String, max_points? : Int32) -> Result[String, PyEmdError]
 
@@ -88,6 +96,7 @@ pub(all) struct AuditThresholds {
   require_non_empty_imfs : Bool
 }
 pub fn AuditThresholds::default() -> Self
+pub fn AuditThresholds::validate(Self) -> Result[Unit, PyEmdError]
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct CeemdanConfig {

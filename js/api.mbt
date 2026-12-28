@@ -290,6 +290,10 @@ pub fn run_hht_csv_json(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
   max_freq_hz : Double,
@@ -300,7 +304,7 @@ pub fn run_hht_csv_json(
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e)
         Ok(emd_cfg) =>
@@ -361,6 +365,10 @@ pub fn run_hht_signal_json(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
   max_freq_hz : Double,
@@ -371,7 +379,7 @@ pub fn run_hht_signal_json(
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e)
         Ok(emd_cfg) =>
@@ -431,6 +439,10 @@ pub fn audit_csv_json(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   max_rec_err : Double,
   max_io : Double,
   require_monotonic : Bool,
@@ -441,7 +453,7 @@ pub fn audit_csv_json(
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e)
         Ok(emd_cfg) =>
@@ -489,6 +501,10 @@ pub fn audit_signal_json(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   max_rec_err : Double,
   max_io : Double,
   require_monotonic : Bool,
@@ -499,7 +515,7 @@ pub fn audit_signal_json(
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e)
         Ok(emd_cfg) =>
@@ -608,15 +624,20 @@ pub fn render_svg_csv(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
+  max_freq_hz : Double,
 ) -> String {
   match @pyemd.parse_timeseries(csv_text, default_sample_rate_hz=default_sr) {
     Err(e) => error_envelope(e).stringify()
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e).stringify()
         Ok(emd_cfg) =>
@@ -632,6 +653,7 @@ pub fn render_svg_csv(
                     res,
                     n_freq_bins~,
                     n_time_bins~,
+                    max_freq_hz~,
                   ) {
                   Err(e) => error_envelope(e).stringify()
                   Ok(hht) =>
@@ -687,15 +709,20 @@ pub fn render_svg_signal(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
+  max_freq_hz : Double,
 ) -> String {
   match @pyemd.generate_signal(signal_name, sample_rate_hz~, samples~) {
     Err(e) => error_envelope(e).stringify()
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e).stringify()
         Ok(emd_cfg) =>
@@ -711,6 +738,7 @@ pub fn render_svg_signal(
                     res,
                     n_freq_bins~,
                     n_time_bins~,
+                    max_freq_hz~,
                   ) {
                   Err(e) => error_envelope(e).stringify()
                   Ok(hht) =>
@@ -764,15 +792,20 @@ pub fn render_html_csv(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
+  max_freq_hz : Double,
 ) -> String {
   match @pyemd.parse_timeseries(csv_text, default_sample_rate_hz=default_sr) {
     Err(e) => error_envelope(e).stringify()
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e).stringify()
         Ok(emd_cfg) =>
@@ -799,6 +832,7 @@ pub fn render_html_csv(
                       res,
                       n_freq_bins~,
                       n_time_bins~,
+                      max_freq_hz~,
                     ) {
                     Err(e) => error_envelope(e).stringify()
                     Ok(hht) =>
@@ -829,15 +863,20 @@ pub fn render_html_signal(
   noise_width : Double,
   epsilon : Double,
   seed_str : String,
+  use_rilling : Bool,
+  s_number : Int32,
+  fixe : Int32,
+  extrema_det : String,
   n_freq_bins : Int32,
   n_time_bins : Int32,
+  max_freq_hz : Double,
 ) -> String {
   match @pyemd.generate_signal(signal_name, sample_rate_hz~, samples~) {
     Err(e) => error_envelope(e).stringify()
     Ok(ts) =>
       match
         build_emd_config(
-          spline_str, boundary_str, max_imf, false, 0, 0, "simple",
+          spline_str, boundary_str, max_imf, use_rilling, s_number, fixe, extrema_det,
         ) {
         Err(e) => error_envelope(e).stringify()
         Ok(emd_cfg) =>
@@ -864,6 +903,7 @@ pub fn render_html_signal(
                       res,
                       n_freq_bins~,
                       n_time_bins~,
+                      max_freq_hz~,
                     ) {
                     Err(e) => error_envelope(e).stringify()
                     Ok(hht) =>
@@ -980,6 +1020,30 @@ pub fn hilbert_oracle_json(xs_json : String, ts_json : String) -> String {
                   }
               }
             }
+          }
+      }
+  }
+  out.stringify()
+}
+
+///|
+/// Direct oracle harness export: compute Hilbert envelope demodulation amplitude spectrum.
+#export_name("envelope_spectrum_oracle_json")
+pub fn envelope_spectrum_oracle_json(
+  xs_json : String,
+  sample_rate_hz : Double,
+) -> String {
+  let out : Json = match parse_json_double_array(xs_json, "xs") {
+    Err(e) => error_envelope(e)
+    Ok(xs) =>
+      match @pyemd.envelope_spectrum(xs, sample_rate_hz~) {
+        Err(e) => error_envelope(e)
+        Ok((freqs, mags)) =>
+          {
+            "ok": ToJson::to_json(true),
+            "schema": ToJson::to_json(SCHEMA_V1),
+            "freqs_hz": ToJson::to_json(freqs),
+            "magnitudes": ToJson::to_json(mags),
           }
       }
   }

@@ -303,6 +303,43 @@ pub fn AuditThresholds::default() -> AuditThresholds {
 }
 
 ///|
+/// Validate `AuditThresholds` fail-closed so NaN or negative gates can never bypass certification.
+pub fn AuditThresholds::validate(
+  self : AuditThresholds,
+) -> Result[Unit, PyEmdError] {
+  if !is_finite_double(self.max_reconstruction_error) ||
+    self.max_reconstruction_error < 0.0 {
+    return Err(
+      InvalidConfig(
+        "AuditThresholds.max_reconstruction_error must be finite and >= 0",
+      ),
+    )
+  }
+  if !is_finite_double(self.max_energy_identity_error) ||
+    self.max_energy_identity_error < 0.0 {
+    return Err(
+      InvalidConfig(
+        "AuditThresholds.max_energy_identity_error must be finite and >= 0",
+      ),
+    )
+  }
+  if !is_finite_double(self.max_orthogonality_index) ||
+    self.max_orthogonality_index < 0.0 {
+    return Err(
+      InvalidConfig(
+        "AuditThresholds.max_orthogonality_index must be finite and >= 0",
+      ),
+    )
+  }
+  if self.max_extrema_zc_diff < 0 {
+    return Err(
+      InvalidConfig("AuditThresholds.max_extrema_zc_diff must be >= 0"),
+    )
+  }
+  Ok(())
+}
+
+///|
 /// Independent conservation, orthogonality, IMF-consistency, and cryptographic integrity audit certificate.
 #derive(Debug, Eq, ToJson)
 pub(all) struct EmdAuditCertificate {
@@ -395,6 +432,16 @@ pub fn EmdConfig::validate(self : EmdConfig) -> Result[Unit, PyEmdError] {
   }
   if self.fixe < 0 {
     return Err(InvalidConfig("fixe must be >= 0"))
+  }
+  let active_stop_modes = (if self.use_rilling { 1 } else { 0 }) +
+    (if self.s_number > 0 { 1 } else { 0 }) +
+    (if self.fixe > 0 { 1 } else { 0 })
+  if active_stop_modes > 1 {
+    return Err(
+      InvalidConfig(
+        "Conflicting sifting stopping criteria: specify at most one of use_rilling, s_number, or fixe",
+      ),
+    )
   }
   if self.extrema_detection != "simple" && self.extrema_detection != "parabol" {
     return Err(

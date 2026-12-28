@@ -143,3 +143,130 @@ test "diff_results passes identical snapshots and fails perturbed or shape-misma
   let d_pass = @pyemd.diff_results(r1, r2, tolerance=1.0e-4).unwrap()
   assert_true(d_pass.passed)
 }
+
+///|
+test "audit and diff_results reject NaN/negative thresholds, NaN payloads, and mismatched shapes" {
+  let ts = @pyemd.generate_signal("two_tone", sample_rate_hz=256.0, samples=128).unwrap()
+  let res = @pyemd.emd(ts.values, time=Some(ts.time)).unwrap()
+  let nan = 0.0 / 0.0
+
+  // NaN or negative thresholds must NEVER pass audit
+  assert_true(
+    @pyemd.audit(res, thresholds={
+      ..@pyemd.AuditThresholds::default(),
+      max_reconstruction_error: nan,
+    })
+    is Err(_),
+  )
+  assert_true(
+    @pyemd.audit(res, thresholds={
+      ..@pyemd.AuditThresholds::default(),
+      max_orthogonality_index: -0.1,
+    })
+    is Err(_),
+  )
+  assert_true(
+    @pyemd.audit(res, thresholds={
+      ..@pyemd.AuditThresholds::default(),
+      max_extrema_zc_diff: -1,
+    })
+    is Err(_),
+  )
+
+  // NaN injected into candidate IMF must return Err in diff_results (never silently pass!)
+  let bad_imfs = res.imfs.map(fn(a) { a.copy() })
+  bad_imfs[0][3] = nan
+  let bad_res : @pyemd.DecomposeResult = { ..res, imfs: bad_imfs, }
+  assert_true(@pyemd.diff_results(res, bad_res, tolerance=1.0) is Err(_))
+
+  // Mismatched IMF vector length inside candidate must return Err (no panic!)
+  let short_imfs : Array[Array[Double]] = [[1.0, 2.0]]
+  let short_res : @pyemd.DecomposeResult = { ..res, imfs: short_imfs, }
+  assert_true(@pyemd.diff_results(res, short_res, tolerance=1.0) is Err(_))
+}
+
+///|
+test "reconstruct_selected recovers full signal, detrended band, and rejects invalid/duplicate indices" {
+  let ts = @pyemd.generate_signal(
+    "chirp_combo",
+    sample_rate_hz=256.0,
+    samples=256,
+  ).unwrap()
+  let res = @pyemd.emd(ts.values, time=Some(ts.time)).unwrap()
+  let all_idx = Array::makei(res.imfs.length(), fn(i) { i })
+
+  let full = @pyemd.reconstruct_selected(res, all_idx, include_residue=true).unwrap()
+  assert_true(max_abs_diff(full, ts.values) < 1.0e-12)
+
+  let detrended = @pyemd.reconstruct_selected(
+    res,
+    all_idx,
+    include_residue=false,
+  ).unwrap()
+  let expected_detrended = Array::makei(ts.values.length(), fn(i) {
+    ts.values[i] - res.residue[i]
+  })
+  assert_true(max_abs_diff(detrended, expected_detrended) < 1.0e-12)
+
+  // Out-of-range and duplicate IMF indices fail closed
+  assert_true(@pyemd.reconstruct_selected(res, [-1]) is Err(_))
+  assert_true(@pyemd.reconstruct_selected(res, [res.imfs.length()]) is Err(_))
+  assert_true(@pyemd.reconstruct_selected(res, [0, 0]) is Err(_))
+}
+
+///|
+test "envelope_spectrum recovers exact AM modulation frequency and unwrap_phase guards non-finite values" {
+  let n = 256
+  let fs = 256.0
+  let f_mod = 12.0
+  let f_car = 80.0
+  let sig = Array::makei(n, fn(i) {
+    let t = i.to_double() / fs
+    (1.0 + 0.6 * @math.cos(2.0 * @math.PI * f_mod * t)) *
+    @math.cos(2.0 * @math.PI * f_car * t)
+  })
+  let (freqs, mags) = @pyemd.envelope_spectrum(sig, sample_rate_hz=fs).unwrap()
+  assert_eq(freqs.length(), n / 2 + 1)
+  assert_eq(mags.length(), n / 2 + 1)
+
+  let mut best_k = 1
+  let mut best_mag = -1.0
+  for k in 1..<freqs.length() {
+    if mags[k] > best_mag {
+      best_mag = mags[k]
+      best_k = k
+    }
+  }
+  assert_true((freqs[best_k] - f_mod).abs() < 1.0e-12)
+
+  // unwrap_phase must terminate cleanly even on Inf/NaN inputs
+  let inf = 1.0 / 0.0
+  let nan = 0.0 / 0.0
+  let safe_out = @pyemd.unwrap_phase([0.0, inf, nan, 1.0])
+  assert_eq(safe_out.length(), 4)
+}
+
+///|
+test "hilbert_huang_transform validates shapes and handles non-uniform time grids accurately" {
+  let n = 128
+  // Strictly increasing non-uniform time grid
+  let time = Array::makei(n, fn(i) {
+    let u = i.to_double() / 128.0
+    u + 0.015 * @math.sin(2.0 * @math.PI * u)
+  })
+  let signal = Array::makei(n, fn(i) {
+    @math.cos(2.0 * @math.PI * 10.0 * time[i])
+  })
+  let res = @pyemd.emd(signal, time=Some(time)).unwrap()
+  let hht = @pyemd.hilbert_huang_transform(res, n_freq_bins=32, n_time_bins=16).unwrap()
+  assert_true(hht.modes.length() >= 1)
+  let mut total_marg = 0.0
+  for v in hht.marginal_spectrum {
+    total_marg = total_marg + v
+  }
+  assert_true(total_marg > 0.0)
+
+  // Bad IMF length must return Err instead of panicking
+  let bad_res : @pyemd.DecomposeResult = { ..res, imfs: [[1.0, 2.0]], }
+  assert_true(@pyemd.hilbert_huang_transform(bad_res) is Err(_))
+}
