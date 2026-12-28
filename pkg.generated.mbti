@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonport/pyemd"
+package "xyx070505/pyemd"
 
 import {
   "moonbitlang/core/debug",

@@ -1,4 +1,4 @@
-# MoonBit PyEMD (`moonport/pyemd`)
+# MoonBit PyEMD (`xyx070505/pyemd`)
 
 Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) for **Empirical Mode Decomposition (`EMD`)**, **Ensemble EMD (`EEMD`)**, **Complete Ensemble EMD with Adaptive Noise (`CEEMDAN`)**, and the **Hilbert-Huang Transform (`HHT`)** (built for MoonBit 1.0).
 
@@ -6,7 +6,7 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 - **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` (tested on `moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn`.
 - **Fail-closed engineering**: 1-based line diagnostics on CSV/TSV/JSON inputs, physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
-> **Pre-submission package status**: `moonport/pyemd@0.1.0` is currently a local pre-submission placeholder namespace. It has not yet been published to `mooncakes.io`; bind a publishable account namespace and run `moon publish` before advertising registry installation.
+> **Package status**: Bound to official namespace `xyx070505/pyemd@0.1.0` (`https://github.com/xyx070505/moonbit-pyemd`); pending `mooncakes.io` registry publication verification.
 
 ---
 

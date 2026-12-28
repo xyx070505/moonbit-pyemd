@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent Python 3 + NumPy + SciPy mathematical oracle & 3-backend parity verifier for moonport/pyemd.
+"""Independent Python 3 + NumPy + SciPy mathematical oracle & 3-backend parity verifier for xyx070505/pyemd.
 
 Independently verifies:
   1. Verbatim OSI Apache-2.0 LICENSE SHA-256 (exact byte match).

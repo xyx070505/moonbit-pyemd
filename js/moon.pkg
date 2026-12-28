@@ -3,7 +3,7 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 import {
-  "moonport/pyemd",
+  "xyx070505/pyemd",
   "moonbitlang/core/math",
   "moonbitlang/core/string",
   "moonbitlang/core/json",

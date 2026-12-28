@@ -1,6 +1,6 @@
 # Verification & Empirical Validation Report (`VALIDATION.md`)
 
-This document records the empirically measured verification results for **`moonbit-pyemd`** (`moonport/pyemd@0.1.0`) under MoonBit `moonc v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`, `moonrun 0.1.20261218`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
+This document records the empirically measured verification results for **`moonbit-pyemd`** (`xyx070505/pyemd@0.1.0`) under MoonBit `moonc v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`, `moonrun 0.1.20261218`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
 
 ---
 

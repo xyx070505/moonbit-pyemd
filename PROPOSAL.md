@@ -1,4 +1,4 @@
-# MoonBit 开源大赛黑客松申报说明 — `moonbit-pyemd` (`moonport/pyemd@0.1.0`)
+# MoonBit 开源大赛黑客松申报说明 — `moonbit-pyemd` (`xyx070505/pyemd@0.1.0`)
 
 ---
 
@@ -6,7 +6,7 @@
 
 **`moonbit-pyemd` — 纯 MoonBit 经验模态分解（EMD / EEMD / CEEMDAN）与希尔伯特-黄变换（HHT）自适应非平稳信号分析库**
 
-- **目标模块名（本地预提交占位）**：`moonport/pyemd`（版本 `0.1.0`）
+- **目标模块名**：`xyx070505/pyemd`（版本 `0.1.0`）
 - **上游参考与算法对齐**：[`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD)（Python `EMD-signal`，Apache-2.0 许可）
 - **首选目标后端**：`wasm-gc`（全量同步支持 `js`、`wasm-gc`、`native` 三后端）
 
@@ -35,10 +35,10 @@
 
 ### 3.2 带日期的生态查重结论（Gate 1 检索回执）
 
-- **检索日期**：`2026-12-25`
-- **检索范围**：`mooncakes.io` 全量索引 **4,130** 个包 + GitHub 实时 `language:MoonBit` 仓库检索
+- **检索日期**：`2026-12-28`
+- **检索范围**：`mooncakes.io` 全量索引 **4,936** 个包 + GitHub 实时 `language:MoonBit` 仓库检索
 - **概念与同义词集合**：`hilbert-huang, empirical-mode, ceemdan, eemd, imf, sifting, instantaneous-frequency, analytic signal`
-- **检索结果**：在 `mooncakes.io` 中检索到 **0** 个经验模态分解 / 希尔伯特-黄变换相关包，在 GitHub `language:MoonBit` 中检索到 **0** 个相关包。
+- **检索结果**：在 `mooncakes.io` 中检索到 **0** 个经验模态分解 / 希尔伯特-黄变换相关包（关键词 `imf` 仅命中影视后期 SMPTE IMF 工具 `MaoDingA/moonpost`，与本征模态函数无关），在 GitHub `language:MoonBit` 中检索到 **0** 个相关包。
 
 ### 3.3 相邻生态包对比与协作衔接说明
 
@@ -147,6 +147,6 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库 URL**：`https://github.com/moonport/moonbit-pyemd`
-- **Mooncakes 包发布状态（如实声明）**：当前 `moon.mod` 中的 `moonport/pyemd@0.1.0` 为**本地预提交占位命名空间**，尚未发布至 `mooncakes.io`；待正式绑定可发布账号并通过 `moon publish` 上线后，方支持从 `mooncakes.io` 安装使用（当前仅可通过本地仓库及 `examples/public_consumer` 工作区验证）。
+- **GitHub 仓库 URL**：`https://github.com/xyx070505/moonbit-pyemd`
+- **Mooncakes 包发布状态（如实声明）**：已完成正式命名空间 `xyx070505/pyemd@0.1.0` 与仓库 URL 绑定，正待推送至 GitHub 并通过 `moon publish` 上线后回填 `mooncakes.io` 实时校验链接与绿灯 CI Run ID（未上线前仅通过本地仓库及 `examples/public_consumer` 工作区验证）。
 - **提交记录与 CI 覆盖**：仓库在 `main` 分支包含 **11 个阶段清晰、可追溯的 Git 提交**（脚手架与许可证 → 核心数学与样条 → EMD/EEMD/CEEMDAN/HHT 算法 → 解析/审计/可视化 → 30 项核心单测 → 4 个 `cmd/*` 演示与独立消费包 → JS CJS 绑定与 CLI → `.mbti` 冻结与 CI/Oracle 工具链 → 文档与可执行 `README.mbt.md` → 申报书同步 → `moonc v1.0.0-rc3` 接口更新与 `tools/bench_perf.py` 三后端性能基准）。`.github/workflows/ci.yml` 完整覆盖 12 步门禁：`moonc >= 1.0.0-rc1` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 35 项测试（含 `README.mbt.md`）、三后端 release 构建、`moon package` + 9 变异包门禁、27 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。

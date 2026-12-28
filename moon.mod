@@ -1,10 +1,10 @@
-name = "moonport/pyemd"
+name = "xyx070505/pyemd"
 
 version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/moonport/moonbit-pyemd"
+repository = "https://github.com/xyx070505/moonbit-pyemd"
 
 license = "Apache-2.0"
 
