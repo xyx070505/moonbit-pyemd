@@ -6,7 +6,7 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 - **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` (tested on `moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn`.
 - **Fail-closed engineering**: 1-based line diagnostics on CSV/TSV/JSON inputs, physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
-> **Package status**: Bound to official namespace `xyx070505/pyemd@0.1.0` (`https://github.com/xyx070505/moonbit-pyemd`); pending `mooncakes.io` registry publication verification.
+> **Published on Mooncakes.io**: [`xyx070505/pyemd@0.1.0`](https://mooncakes.io/docs/xyx070505/pyemd) (`moon add xyx070505/pyemd@0.1.0`) — verified live (`HTTP 200`) with green 3-backend GitHub Actions CI ([Run `52293015253`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52293015253)).
 
 ---
 
