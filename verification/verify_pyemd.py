@@ -110,18 +110,24 @@ def main() -> int:
             assert corr1 > 0.98, f"Low IMF1 correlation on {sig_name}: {corr1}"
 
     # 2. EEMD cross-check on two_tone
+    # Note: Wu & Huang (2009) and moonbit-pyemd scale white noise by signal std (`noise_width * std(S)`),
+    # whereas upstream `PyEMD.EEMD` scales by peak-to-peak range (`noise_width * (max(S) - min(S))`).
+    # Match the physical injected Gaussian noise standard deviation for an apples-to-apples comparison.
+    mb_noise_width = 0.04
     mb_eemd = call_moonbit(
         "run_decompose_signal_json",
-        ["eemd", "two_tone", 256.0, 256, "not_a_knot", "mirror", 3, 25, 0.04, 0.005, "20261225", False, 0, 0, "simple"],
+        ["eemd", "two_tone", 256.0, 256, "not_a_knot", "mirror", 3, 25, mb_noise_width, 0.005, "20261225", False, 0, 0, "simple"],
     )
     t = np.asarray(mb_eemd["result"]["time"], dtype=np.float64)
     s = np.asarray(mb_eemd["result"]["signal"], dtype=np.float64)
-    py_eemd = EEMD(trials=25, noise_width=0.04, parallel=False)
+    sig_range = float(np.max(s) - np.min(s))
+    py_noise_width = mb_noise_width * float(np.std(s)) / sig_range
+    py_eemd = EEMD(trials=25, noise_width=py_noise_width, parallel=False)
     py_eemd.noise_seed(20261225)
     py_e_imfs = py_eemd.eemd(s, t, max_imf=3)
     corr_e0 = pearson_corr(np.asarray(mb_eemd["result"]["imfs"][0]), py_e_imfs[0])
-    print(f"[PASS] EEMD 'two_tone' vs upstream PyEMD | corr(IMF0)={corr_e0:.6f}")
-    assert corr_e0 > 0.95
+    print(f"[PASS] EEMD 'two_tone' vs upstream PyEMD (matched noise std) | corr(IMF0)={corr_e0:.6f}")
+    assert corr_e0 > 0.98
 
     # 3. CEEMDAN cross-check on two_tone
     mb_ce = call_moonbit(
