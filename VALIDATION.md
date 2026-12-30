@@ -1,6 +1,6 @@
 # Verification & Empirical Validation Report (`VALIDATION.md`)
 
-This document records the empirically measured verification results for **`moonbit-pyemd`** (`xyx070505/pyemd@0.2.0`) under MoonBit `moonc v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`, `moonrun 0.1.20261218`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
+This document records the empirically measured verification results for **`moonbit-pyemd`** (`xyx070505/pyemd@0.2.1`) under MoonBit `moonc v1.0.0-rc3+59b6157b9` (`moonc >= 1.0.0-rc3`, `moon 0.1.20261218`, `moonrun 0.1.20261218`), Python `3.13.9` (`numpy 2.5.1`, `scipy 1.18.1`), and Node.js `v24.18.0`.
 
 ---
 
@@ -28,13 +28,13 @@ External Python/SciPy reference engines run **strictly offline** in `verificatio
 
 ## 2. Three-Backend Test Suite & Cross-Backend Parity (`js`, `wasm-gc`, `native`)
 
-### Unit, Invariant & Executable Documentation Tests (`moon test --deny-warn`)
+### Unit, Invariant & Executable Documentation Tests (`moon test --deny-warn` & `--release --deny-warn`)
 
-| Backend | Core & Invariant Tests | `README.mbt.md` Doc-Tests | Total Passed | Warnings |
+| Backend | Debug (`--deny-warn`) | Release (`--release --deny-warn`) | Core + `README.mbt.md` Doc-Tests | Warnings |
 |---|---|---|---|---|
-| `js` | 36 / 36 | 6 / 6 | **42 / 42** | 0 (`--deny-warn`) |
-| `wasm-gc` | 36 / 36 | 6 / 6 | **42 / 42** | 0 (`--deny-warn`) |
-| `native` | 36 / 36 | 6 / 6 | **42 / 42** | 0 (`--deny-warn`) |
+| `js` | **42 / 42** | **42 / 42** | 36 core + 6 doc-tests | 0 (`--deny-warn`) |
+| `wasm-gc` | **42 / 42** | **42 / 42** | 36 core + 6 doc-tests | 0 (`--deny-warn`) |
+| `native` | **42 / 42** | **42 / 42** | 36 core + 6 doc-tests | 0 (`--deny-warn`) |
 
 ### Cross-Backend Demo & Standalone Consumer Parity
 
@@ -59,5 +59,5 @@ Each workload runs a warmup pass (asserting `certified == true`) followed by 5 t
 ## 3. CLI Contract, Package Archive & Upstream PyEMD Verification
 
 - **Node.js CLI Subprocess Contract Suite (`tools/ci-consumers.py`)**: **34 / 34 PASS** covering `signals`, `emd`, `eemd`, `ceemdan`, `hht`, `audit` (normal & `--snapshot`), `diff`, `render-svg` (`--kind imf|hht`), `render-html`, `--stdin` / `-`, `--out --exclusive` atomic hard-link publish & overwrite refusal, exit codes `0` / `2` / `3`, strict UTF-8 rejection of invalid byte sequences, **UTF-16 LE/BE BOM decoding & truncated UTF-16 rejection**, UTF-8 BOM + CRLF handling, fail-closed rejection of unknown semantic directives (`# UNIT: ms` and `# UNIT = ms`), directive-vs-header time-unit conflict rejection, full `--rilling`/`--extrema`/`--max-freq` flag forwarding & conflicting stop-mode rejection, self-contained `sample`-unit CSV roundtrip, and Unicode/space cross-CWD paths.
-- **Mooncakes Package Archive & Mutant Gate (`tools/ci-package.py` + `tools/verify-package.py`)**: Real `moon package --list` ZIP verified cleanly with exact OSI Apache-2.0 `LICENSE` SHA-256 and verbatim `laszukdawid/PyEMD` (`Dawid Laszuk`) attribution in `NOTICE`, and **9 / 9 adversarial mutants rejected** (`missing-readme`, `altered-license`, `missing-notice`, `credential`, `build-artifact`, `unsafe-path`, `missing-emd`, `stale-hilbert`, `extra-source`).
+- **Mooncakes Package Archive & Mutant Gate (`tools/ci-package.py` + `tools/verify-package.py`)**: Real `moon package --list` ZIP verified cleanly with exact OSI Apache-2.0 `LICENSE` SHA-256, verbatim `laszukdawid/PyEMD` (`Copyright 2017 Dawid Laszuk`) attribution in `NOTICE`, `SOURCES.md` included, and `verification/` excluded via `.moonignore`; **10 / 10 adversarial mutants rejected** (`missing-readme`, `altered-license`, `missing-notice`, `credential`, `build-artifact`, `unsafe-path`, `missing-emd`, `stale-hilbert`, `extra-source`, `leaked-verification`).
 - **Upstream `laszukdawid/PyEMD` Cross-Verification (`verification/verify_pyemd.py`)**: Compares `emd`, `eemd`, and `ceemdan` directly against `EMD-signal` (`from PyEMD import EMD, EEMD, CEEMDAN`), measuring Pearson correlation **`1.000000`** on `two_tone` / `chirp_combo` / `pure_cosine` EMD, **`0.999678`** on matched physical noise-std EEMD, and **`0.999994`** on CEEMDAN, plus exact additive reconstruction. Executed in `.github/workflows/ci.yml` with `--strict` after `pip install EMD-signal`.

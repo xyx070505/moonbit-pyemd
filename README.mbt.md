@@ -1,6 +1,20 @@
-# MoonBit PyEMD Executable Public API Guide (`README.mbt.md`)
+# MoonBit PyEMD (`xyx070505/pyemd`) — Executable Public API Guide
 
-All code examples below are executable MoonBit documentation tests (`mbt check`) compiled and executed automatically by `moon test` across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`).
+Clean-room pure MoonBit 1.0 (`moonc >= 1.0.0-rc3`) port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) published on [mooncakes.io](https://mooncakes.io/docs/xyx070505/pyemd).
+
+```bash
+moon add xyx070505/pyemd
+```
+
+| Feature | Public API | Verified Targets |
+|---|---|---|
+| Extrema & Rilling Mirror Boundaries | `find_extrema`, `extract_extrema_points`, `prepare_envelope_points` | `js`, `wasm-gc`, `native` |
+| Envelope Splines (`NotAKnot`, `Natural`, `Akima`, `Linear`) | `fit_cubic_spline`, `CubicSpline::eval`, `CubicSpline::eval_array` | `js`, `wasm-gc`, `native` |
+| Adaptive Decomposition (`EMD`, `EEMD`, `CEEMDAN`) | `emd`, `eemd`, `ceemdan`, `reconstruct_selected` | `js`, `wasm-gc`, `native` |
+| Hilbert-Huang Transform & Envelope Demodulation | `fft_complex`, `ifft_complex`, `hilbert_analytic`, `envelope_spectrum`, `hilbert_huang_transform` | `js`, `wasm-gc`, `native` |
+| Fail-Closed I/O, Audit, Diff & Offline Visualization | `parse_timeseries_bytes`, `parse_timeseries`, `audit`, `diff_results`, `render_decomposition_svg`, `render_hilbert_svg`, `render_html_report` | `js`, `wasm-gc`, `native` |
+
+All code examples below are executable MoonBit documentation tests (`mbt check`) compiled and executed automatically by `moon test` (debug and `--release`) across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`).
 
 ## 1. Empirical Mode Decomposition (`emd`), Audit Certificate, and Hilbert-Huang Transform (`HHT`)
 

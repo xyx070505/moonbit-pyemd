@@ -3,14 +3,20 @@
 Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD) (Apache-2.0) for **Empirical Mode Decomposition (`EMD`)**, **Ensemble EMD (`EEMD`)**, **Complete Ensemble EMD with Adaptive Noise (`CEEMDAN`)**, and the **Hilbert-Huang Transform (`HHT`)** (built for MoonBit 1.0).
 
 - **Zero third-party runtime dependencies** (only `moonbitlang/core`), **zero C FFI**.
-- **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc1` (tested on `moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn`.
+- **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc3` (`moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn` in both debug and `--release` test modes.
 - **Fail-closed engineering**: Pure MoonBit UTF-8 / UTF-16 LE & BE BOM byte decoder (`parse_timeseries_bytes`), 1-based line diagnostics on CSV/TSV/JSON inputs (rejecting unknown `# KEY: VAL` / `# KEY = VAL` directives and header-vs-directive unit conflicts), physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, self-contained `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate` with NaN-proof `AuditThresholds::validate`), selective IMF reconstruction (`reconstruct_selected`), Hilbert envelope demodulation (`envelope_spectrum`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
-> **Published on Mooncakes.io**: [`xyx070505/pyemd@0.2.0`](https://mooncakes.io/docs/xyx070505/pyemd) (`moon add xyx070505/pyemd@0.2.0`) — verified live (`HTTP 200`, `35 PASS / 0 WARN / 0 FAIL`) with green 3-backend GitHub Actions CI ([Run `52329452593`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52329452593)).
+> **Published on Mooncakes.io**: [`xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd) (`0.2.0` live on `mooncakes.io`; `0.2.1` releasing with `moonc >= 1.0.0-rc3`, 3-backend `--release` tests, `.moonignore` `verification/` exclusion, and zero `.unwrap()` across all non-test `.mbt` files).
+
+## Installation
+
+```bash
+moon add xyx070505/pyemd
+```
 
 ---
 
-## Core Capabilities
+## Feature Matrix
 
 | Layer | Module(s) | Highlights |
 |---|---|---|
@@ -26,15 +32,19 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 
 ## Quick Start
 
-### 1. Build, Test & Verify (All 3 Backends)
+### 1. Build, Test (Debug & Release) & Verify (All 3 Backends)
 
 ```bash
+python3 tools/check-moonc-version.py
 moon fmt --check
 moon info --target wasm-gc
 moon check --target all --deny-warn
 moon test --target js --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target native --deny-warn
+moon test --target js --release --deny-warn
+moon test --target wasm-gc --release --deny-warn
+moon test --target native --release --deny-warn
 moon build --target js --release --deny-warn
 moon build --target wasm-gc --release --deny-warn
 moon build --target native --release --deny-warn
@@ -90,7 +100,7 @@ node tools/pyemd.cjs render-html examples/chirp_combo.csv --out chirp_report.htm
 ## Verification & Documentation
 
 - [README.mbt.md](README.mbt.md): Executable `mbt check` API guide (6 doc-tests verified on JS, Wasm-GC, and Native).
-- [VALIDATION.md](VALIDATION.md): Independent Python + NumPy/SciPy oracle measurements, 3-backend parity, 34 CLI contract checks, 9 package mutant rejections, and upstream PyEMD cross-verification protocol.
+- [VALIDATION.md](VALIDATION.md): Independent Python + NumPy/SciPy oracle measurements, 3-backend parity (debug + `--release`), 34 CLI contract checks, 10 package mutant rejections (incl. `verification/` exclusion), and upstream PyEMD cross-verification protocol.
 - [PROPOSAL.md](PROPOSAL.md): Full 8-section MoonBit Hackathon 2026 specification, dated ecosystem overlap receipt, adjacent-package comparison, and conformance scope.
 - [SOURCES.md](SOURCES.md): Three-tier provenance and legal isolation matrix.
 - [NOTICE](NOTICE) & [LICENSE](LICENSE): Verbatim OSI Apache-2.0 license with upstream `laszukdawid/PyEMD` attribution.

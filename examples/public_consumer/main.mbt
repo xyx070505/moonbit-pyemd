@@ -1,79 +1,93 @@
 ///|
-fn main {
+fn run() -> Result[String, @pyemd.PyEmdError] {
   // Exercise public API end-to-end as an external Mooncakes package consumer
-  let ts = @pyemd.generate_signal(
-    "two_tone",
-    sample_rate_hz=256.0,
-    samples=256,
-  ).unwrap()
+  let ts = match
+    @pyemd.generate_signal("two_tone", sample_rate_hz=256.0, samples=256) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // 1. Unit-invariance CSV roundtrip (ms -> UTF-16 LE BOM Bytes -> normalized s)
-  let csv_ms = @pyemd.format_timeseries_csv(ts, output_unit="ms").unwrap()
+  let csv_ms = match @pyemd.format_timeseries_csv(ts, output_unit="ms") {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
   let utf16_bytes : Array[Byte] = [b'\xFF', b'\xFE']
   for ch in csv_ms {
     let code = ch.to_int()
     utf16_bytes.push((code & 0xFF).to_byte())
     utf16_bytes.push(((code >> 8) & 0xFF).to_byte())
   }
-  let ts_parsed = @pyemd.parse_timeseries_bytes(
-    Bytes::from_array(utf16_bytes),
-  ).unwrap()
+  let ts_parsed = match
+    @pyemd.parse_timeseries_bytes(Bytes::from_array(utf16_bytes)) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // 2. EMD + Audit + HHT
-  let emd_res = @pyemd.emd(ts_parsed.values, time=Some(ts_parsed.time)).unwrap()
-  let emd_cert = @pyemd.audit(emd_res).unwrap()
-  let hht = @pyemd.hilbert_huang_transform(
-    emd_res,
-    n_freq_bins=32,
-    n_time_bins=32,
-  ).unwrap()
+  let emd_res = match
+    @pyemd.emd(ts_parsed.values, time=Some(ts_parsed.time)) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let emd_cert = match @pyemd.audit(emd_res) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let hht = match
+    @pyemd.hilbert_huang_transform(emd_res, n_freq_bins=32, n_time_bins=32) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // 3. Deterministic EEMD + CEEMDAN
-  let eemd_res = @pyemd.eemd(
-    ts.values,
-    time=Some(ts.time),
-    config={
+  let eemd_res = match
+    @pyemd.eemd(ts.values, time=Some(ts.time), config={
       emd: { ..@pyemd.EmdConfig::default(), max_imf: 3 },
       trials: 8,
       noise_width: 0.05,
       seed: 0x123456789ABCDEF0UL,
-    },
-  ).unwrap()
-  let eemd_cert = @pyemd.audit(
-    eemd_res,
-    thresholds={
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let eemd_cert = match
+    @pyemd.audit(eemd_res, thresholds={
       ..@pyemd.AuditThresholds::default(),
       require_monotonic_residue: false,
       max_orthogonality_index: 0.5,
-    },
-  ).unwrap()
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
-  let ceemdan_res = @pyemd.ceemdan(
-    ts.values,
-    time=Some(ts.time),
-    config={
+  let ceemdan_res = match
+    @pyemd.ceemdan(ts.values, time=Some(ts.time), config={
       emd: { ..@pyemd.EmdConfig::default(), max_imf: 3 },
       trials: 8,
       epsilon: 0.01,
       seed: 0x123456789ABCDEF0UL,
-    },
-  ).unwrap()
-  let ceemdan_cert = @pyemd.audit(
-    ceemdan_res,
-    thresholds={
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let ceemdan_cert = match
+    @pyemd.audit(ceemdan_res, thresholds={
       ..@pyemd.AuditThresholds::default(),
       require_monotonic_residue: false,
       max_orthogonality_index: 0.5,
-    },
-  ).unwrap()
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // 4. Selective IMF reconstruction, Hilbert envelope spectrum, snapshot JSON & diff gate
   let all_imf_idx = Array::makei(emd_res.imfs.length(), fn(i) { i })
-  let rebuilt = @pyemd.reconstruct_selected(
-    emd_res,
-    all_imf_idx,
-    include_residue=true,
-  ).unwrap()
+  let rebuilt = match
+    @pyemd.reconstruct_selected(emd_res, all_imf_idx, include_residue=true) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
   let mut rec_sel_err = 0.0
   for i in 0..<ts.values.length() {
     let d = (rebuilt[i] - ts.values[i]).abs()
@@ -81,18 +95,35 @@ fn main {
       rec_sel_err = d
     }
   }
-  let (env_freqs, env_mags) = @pyemd.envelope_spectrum(
-    emd_res.imfs[0],
-    sample_rate_hz=ts.sample_rate_hz,
-  ).unwrap()
+  let (env_freqs, env_mags) = match
+    @pyemd.envelope_spectrum(emd_res.imfs[0], sample_rate_hz=ts.sample_rate_hz) {
+    Err(e) => return Err(e)
+    Ok(pair) => pair
+  }
   let snap_json = ToJson::to_json(emd_res).stringify()
-  let snap_parsed = @pyemd.parse_decompose_snapshot_json(snap_json).unwrap()
-  let diff = @pyemd.diff_results(emd_res, snap_parsed, tolerance=1.0e-12).unwrap()
+  let snap_parsed = match @pyemd.parse_decompose_snapshot_json(snap_json) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let diff = match
+    @pyemd.diff_results(emd_res, snap_parsed, tolerance=1.0e-12) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // 5. Pure MoonBit SVG & offline HTML renderers
-  let svg = @pyemd.render_decomposition_svg(emd_res, emd_cert).unwrap()
-  let hht_svg = @pyemd.render_hilbert_svg(hht).unwrap()
-  let html = @pyemd.render_html_report(emd_res, emd_cert, hht).unwrap()
+  let svg = match @pyemd.render_decomposition_svg(emd_res, emd_cert) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let hht_svg = match @pyemd.render_hilbert_svg(hht) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let html = match @pyemd.render_html_report(emd_res, emd_cert, hht) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   let out : Json = {
     "ok": ToJson::to_json(true),
@@ -114,5 +145,19 @@ fn main {
     "hht_svg_bytes": ToJson::to_json(hht_svg.length()),
     "html_bytes": ToJson::to_json(html.length()),
   }
-  println(out.stringify())
+  Ok(out.stringify())
+}
+
+///|
+fn main {
+  match run() {
+    Ok(s) => println(s)
+    Err(e) => {
+      let err_out : Json = {
+        "ok": ToJson::to_json(false),
+        "error": ToJson::to_json(e),
+      }
+      println(err_out.stringify())
+    }
+  }
 }

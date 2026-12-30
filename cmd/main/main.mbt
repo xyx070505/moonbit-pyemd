@@ -1,13 +1,23 @@
 ///|
-fn main {
-  let ts = @pyemd.generate_signal(
-    "chirp_combo",
-    sample_rate_hz=256.0,
-    samples=512,
-  ).unwrap()
-  let res = @pyemd.emd(ts.values, time=Some(ts.time)).unwrap()
-  let cert = @pyemd.audit(res).unwrap()
-  let hht = @pyemd.hilbert_huang_transform(res, n_freq_bins=64, n_time_bins=32).unwrap()
+fn run() -> Result[String, @pyemd.PyEmdError] {
+  let ts = match
+    @pyemd.generate_signal("chirp_combo", sample_rate_hz=256.0, samples=512) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let res = match @pyemd.emd(ts.values, time=Some(ts.time)) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let cert = match @pyemd.audit(res) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let hht = match
+    @pyemd.hilbert_huang_transform(res, n_freq_bins=64, n_time_bins=32) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   let mode_freqs : Array[Json] = []
   for mode in hht.modes {
@@ -32,5 +42,19 @@ fn main {
     "digest_sha256_hex": ToJson::to_json(cert.digest_sha256_hex),
     "modes": Json::array(mode_freqs),
   }
-  println(out.stringify())
+  Ok(out.stringify())
+}
+
+///|
+fn main {
+  match run() {
+    Ok(s) => println(s)
+    Err(e) => {
+      let err_out : Json = {
+        "ok": ToJson::to_json(false),
+        "error": ToJson::to_json(e),
+      }
+      println(err_out.stringify())
+    }
+  }
 }

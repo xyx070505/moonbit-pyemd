@@ -1,4 +1,4 @@
-# MoonBit 开源大赛黑客松申报说明 — `moonbit-pyemd` (`xyx070505/pyemd@0.2.0`)
+# MoonBit 开源大赛黑客松申报说明 — `moonbit-pyemd` (`xyx070505/pyemd@0.2.1`)
 
 ---
 
@@ -6,7 +6,7 @@
 
 **`moonbit-pyemd` — 纯 MoonBit 经验模态分解（EMD / EEMD / CEEMDAN）与希尔伯特-黄变换（HHT）自适应非平稳信号分析库**
 
-- **目标模块名**：`xyx070505/pyemd`（版本 `0.2.0`，已实时发布于 `mooncakes.io`）
+- **目标模块名**：`xyx070505/pyemd`（当前版本 `0.2.1`，`0.2.0` 已发布于 `mooncakes.io`）
 - **上游参考与算法对齐**：[`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD)（Python `EMD-signal`，Apache-2.0 许可）
 - **首选目标后端**：`wasm-gc`（全量同步支持 `js`、`wasm-gc`、`native` 三后端）
 
@@ -14,7 +14,7 @@
 
 ## 2. 项目简介
 
-`moonbit-pyemd` 是面向非线性、非平稳时间序列分析的 Clean-Room 纯 MoonBit 1.0 科学计算核心库，忠实移植自 Python 经典库 `laszukdawid/PyEMD`（Apache-2.0）的核心算法栈并完成工程化增强。库内零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI，要求 `moonc >= 1.0.0-rc1`（已于最新官方 `moonc v1.0.0-rc3+59b6157b9` 实测全绿）并在全部三后端（`js`、`wasm-gc`、`native`）通过 `--deny-warn` 全量编译与测试。
+`moonbit-pyemd` 是面向非线性、非平稳时间序列分析的 Clean-Room 纯 MoonBit 1.0 科学计算核心库，忠实移植自 Python 经典库 `laszukdawid/PyEMD`（Apache-2.0）的核心算法栈并完成工程化增强。库内零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI，要求 `moonc >= 1.0.0-rc3`（已于官方 `moonc v1.0.0-rc3+59b6157b9` 实测全绿）并在全部三后端（`js`、`wasm-gc`、`native`）通过 debug 与 `--release` 双模式 `--deny-warn` 全量编译与测试，全仓非测试 `.mbt` 代码保持 0 `unwrap()` / 0 `panic()` / 0 `abort()` / 0 吞错。
 
 核心交付物涵盖：
 1. **极值检测与 Rilling 镜像边界延拓**（`extrema.mbt`）：支持平台极值中点处理、过零点统计、3 点抛物线亚采样顶点细化（`parabol`）以及 `Mirror` / `Symmetric` / `Clamped` 三种边界延拓，抑制样条端点发散；
@@ -114,10 +114,10 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 
 ### 5.2 自动化验证矩阵汇总
 
-- **MoonBit 单元测试与可执行文档测试**：共 **42 个测试**（36 个核心/边界/多编码/不变性测试 + 6 个 `README.mbt.md` `mbt check` 文档测试），在 `moonc v1.0.0-rc3` 的 `js`、`wasm-gc`、`native` 三后端均 **42/42 通过**且 `--deny-warn` 零告警；
+- **MoonBit 单元测试与可执行文档测试**：共 **42 个测试**（36 个核心/边界/多编码/不变性测试 + 6 个 `README.mbt.md` `mbt check` 文档测试），在 `moonc >= 1.0.0-rc3` 的 `js`、`wasm-gc`、`native` 三后端 debug 与 `--release` 双模式均 **42/42 通过**且 `--deny-warn` 零告警；
 - **三后端 Release 性能实测（`tools/bench_perf.py`，5 次中位数）**：`cmd/main`（512 点调频 EMD+HHT+审计）`js=123.37 ms` / `wasm-gc=51.77 ms` / `native=36.10 ms`（Native 较 JS 提速 3.42×）；`cmd/bearing_fault`（512 点 16 试次 EEMD+包络解调）`js=310.93 ms` / `wasm-gc=107.14 ms` / `native=69.04 ms`（Native 较 JS 提速 4.50×）；
 - **独立数值 Oracle 校验**：`verification/verify_oracle.py`（Python 3.13 + NumPy 2.5 + SciPy 1.18，涵盖样条、任意长度 Hilbert、包络解调谱、6 种时间单位与 UTF-16 LE/BE BOM 不变性、独立 NumPy 重构与三后端一致）全项通过；`verification/verify_pyemd.py` 在 `.github/workflows/ci.yml` 中安装上游 `EMD-signal` 后执行 `--strict` 直接交叉比对；
-- **包归档与对抗变异门禁**：`tools/ci-package.py` + `tools/verify-package.py` 校验 `moon package --list` 真实归档（含 OSI Apache-2.0 `LICENSE` SHA-256 与 `NOTICE` 上游归属），并拒绝全部 **9 个对抗变异包**。
+- **包归档与对抗变异门禁**：根目录 `.moonignore` 排除 `verification/`，`tools/ci-package.py` + `tools/verify-package.py` 校验 `moon package --list` 真实归档（含 OSI Apache-2.0 `LICENSE` SHA-256、`NOTICE` 上游归属与 `SOURCES.md`，且禁止 `verification/` 泄漏），并拒绝全部 **10 个对抗变异包**。
 
 ### 5.3 规范外非目标边界（Out-of-Spec Non-Goals）
 
@@ -146,7 +146,7 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 - **规范与测试数据三级溯源**（完整清单见 `SOURCES.md` 与 `NOTICE`）：
   1. **第一级（原创合成）**：全部 8 个信号生成器（`signals.mbt`）与 4 个样例 CSV（`examples/chirp_combo.csv`、`examples/ecg_wander.csv`、`examples/bearing_fault.csv`、`examples/two_tone_ms.csv`）均由闭式数学公式与确定性 PRNG 生成，按 Apache-2.0 原创发布；
   2. **第二级（公开学术文献与公有标准）**：依据 Huang (1998)、Rilling (2003)、Wu & Huang (2009)、Torres (2011)、Marple (1999)、Akima (1970) 公开数学公式及 NIST FIPS 180-4（公有领域，17 U.S.C. § 105）SHA-256 标准测试向量进行 Clean-Room 实现；
-  3. **第三级（上游许可归属与离线对照工具）**：`NOTICE` 完整保留上游 `laszukdawid/PyEMD`（Copyright Dawid Laszuk）的 Apache-2.0 版权与许可声明；离线验证脚本 `verification/verify_oracle.py`（Python + NumPy/SciPy）与 `verification/verify_pyemd.py`（`EMD-signal`）仅作为离线测试与 CI 外部对照引擎运行，**未链接、未拷贝、未随 MoonBit 包分发**。
+  3. **第三级（上游许可归属与离线对照工具）**：`NOTICE` 完整逐字保留上游 `laszukdawid/PyEMD`（`Copyright 2017 Dawid Laszuk`，`EMD-signal 1.10.16`）的 Apache-2.0 版权、非背书与 `"AS IS"` 免责声明；离线验证脚本 `verification/verify_oracle.py`（Python + NumPy/SciPy）与 `verification/verify_pyemd.py`（`EMD-signal`）通过 `.moonignore` 与 `tools/verify-package.py` 强制排除在发布包之外，仅作为离线测试与 CI 外部对照引擎运行，**未链接、未拷贝、未随 MoonBit 包分发**。
 - **本项目许可证**：逐字节安装 OSI 官方 **Apache-2.0** 原文（`LICENSE`，11,358 B，LF，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`），通过 `.gitattributes` 锁定 `LICENSE text eol=lf` 并在 `tools/verify-package.py` 与 `verification/verify_oracle.py` 中强制校验 SHA-256。
 
 ---
@@ -154,6 +154,6 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
 - **GitHub 仓库 URL**：`https://github.com/xyx070505/moonbit-pyemd`
-- **Mooncakes 在线包地址（已实时发布验证）**：[`https://mooncakes.io/docs/xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd)（`xyx070505/pyemd@0.2.0`，支持 `moon add xyx070505/pyemd@0.2.0`，已通过 `hackathon_preflight.py --stage pre-acceptance --check-live` 实时 `HTTP 200` 在线校验，**35 PASS / 0 WARN / 0 FAIL**）
-- **GitHub Actions 全绿 CI 记录**：[`Run 52329452593`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52329452593)（`ubuntu-24.04` / `moonc v1.0.0-rc3` 全量 18 步全绿，含三后端 42/42 测试、34/34 CLI 契约、9/9 变异包拒绝、SciPy/NumPy Oracle 含 `envelope_spectrum` 误差 `7.18e-13` 与 6 单位 + UTF-16 LE/BE BOM 不变性，及上游 PyPI `EMD-signal` `--strict` 交叉校验：EMD `1.000000` / EEMD `0.999678` / CEEMDAN `0.999994`）
-- **提交记录与 CI 覆盖**：仓库在 `main` 分支包含 **16 个阶段清晰、可追溯的 Git 提交**。`.github/workflows/ci.yml` 完整覆盖 12 步门禁：`moonc >= 1.0.0-rc1` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 42 项测试（含 6 项 `README.mbt.md` 文档测试）、三后端 release 构建、`moon package` + 9 变异包门禁、34 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。
+- **Mooncakes 在线包地址（已实时发布验证）**：[`https://mooncakes.io/docs/xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd)（`xyx070505/pyemd@0.2.0` 已在线可用；`0.2.1` 待 CI 全绿后立即同步发布并回填实时状态）
+- **GitHub Actions 全绿 CI 记录**：[`Run 52330104161`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52330104161)（`0.2.0` 全绿；`0.2.1` 推送后回填最新全绿 Run ID）
+- **提交记录与 CI 覆盖**：仓库在 `main` 分支保持阶段清晰、可追溯的 Git 提交历史（`>= 17` 个有效提交）。`.github/workflows/ci.yml` 完整覆盖全量门禁：`moonc >= 1.0.0-rc3` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 42 项 debug 与 `--release` 双模式测试（含 6 项 `README.mbt.md` 文档测试）、三后端 release 构建、`moon package`（`.moonignore` 排除 `verification/`）+ 10 变异包门禁、34 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。

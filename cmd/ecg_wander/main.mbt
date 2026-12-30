@@ -1,22 +1,36 @@
 ///|
-fn main {
+fn run() -> Result[String, @pyemd.PyEmdError] {
   // Biomedical ECG baseline wander & 50 Hz powerline separation via CEEMDAN
   let fs = 256.0
   let n = 512
-  let ts = @pyemd.generate_signal("ecg_wander", sample_rate_hz=fs, samples=n).unwrap()
+  let ts = match
+    @pyemd.generate_signal("ecg_wander", sample_rate_hz=fs, samples=n) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
   let cfg : @pyemd.CeemdanConfig = {
     emd: { ..@pyemd.EmdConfig::default(), max_imf: 6, },
     trials: 16,
     epsilon: 0.015,
     seed: 0xEC600001UL,
   }
-  let res = @pyemd.ceemdan(ts.values, time=Some(ts.time), config=cfg).unwrap()
-  let cert = @pyemd.audit(res, thresholds={
-    ..@pyemd.AuditThresholds::default(),
-    require_monotonic_residue: false,
-    max_orthogonality_index: 0.5,
-  }).unwrap()
-  let hht = @pyemd.hilbert_huang_transform(res).unwrap()
+  let res = match @pyemd.ceemdan(ts.values, time=Some(ts.time), config=cfg) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let cert = match
+    @pyemd.audit(res, thresholds={
+      ..@pyemd.AuditThresholds::default(),
+      require_monotonic_residue: false,
+      max_orthogonality_index: 0.5,
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let hht = match @pyemd.hilbert_huang_transform(res) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // Reconstruct denoised cardiac signal via selective IMF reconstruction (0.7 Hz .. 40 Hz)
   let kept_indices : Array[Int32] = []
@@ -26,11 +40,11 @@ fn main {
       kept_indices.push(k)
     }
   }
-  let denoised = @pyemd.reconstruct_selected(
-    res,
-    kept_indices,
-    include_residue=false,
-  ).unwrap()
+  let denoised = match
+    @pyemd.reconstruct_selected(res, kept_indices, include_residue=false) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
   // Baseline wander estimate = original - denoised
   let mut wander_energy = 0.0
   let mut denoised_energy = 0.0
@@ -53,5 +67,19 @@ fn main {
     ),
     "digest_sha256_hex": ToJson::to_json(cert.digest_sha256_hex),
   }
-  println(out.stringify())
+  Ok(out.stringify())
+}
+
+///|
+fn main {
+  match run() {
+    Ok(s) => println(s)
+    Err(e) => {
+      let err_out : Json = {
+        "ok": ToJson::to_json(false),
+        "error": ToJson::to_json(e),
+      }
+      println(err_out.stringify())
+    }
+  }
 }

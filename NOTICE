@@ -1,5 +1,5 @@
 MoonBit PyEMD (xyx070505/pyemd)
-Copyright 2026 xyx070505 contributors
+Copyright 2026 xyx070505 (moonbit-pyemd contributors)
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 All MoonBit source code (extrema detection, Rilling mirror boundary extension,
@@ -25,10 +25,11 @@ Empirical Mode Decomposition algorithms and API conventions of PyEMD:
   Upstream License    : Apache License, Version 2.0
 
 In compliance with Section 4 of the Apache License, Version 2.0, the original
-upstream copyright and Apache-2.0 attribution notice for PyEMD is preserved
-below:
+upstream copyright notice and Apache-2.0 permission, non-endorsement, and
+"AS IS" disclaimer from laszukdawid/PyEMD (EMD-signal 1.10.16, LICENSE.md) are
+preserved verbatim below:
 
-  Copyright (c) 2017-2026 Dawid Laszuk (laszukdawid/PyEMD)
+  Copyright 2017 Dawid Laszuk
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -41,6 +42,13 @@ below:
   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   See the License for the specific language governing permissions and
   limitations under the License.
+
+Non-endorsement notice: Neither the name of Dawid Laszuk nor "PyEMD" /
+"EMD-signal" is used to endorse or promote this clean-room MoonBit
+implementation. Offline verification engines (NumPy / SciPy under BSD-3-Clause
+and upstream EMD-signal under Apache-2.0) run strictly offline in verification/
+(excluded from published Mooncakes archives via .moonignore) and are not
+bundled or distributed with this package.
 
 -------------------------------------------------------------------------------
 Scientific Literature References (Algorithmic Foundations)

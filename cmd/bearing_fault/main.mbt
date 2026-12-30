@@ -1,29 +1,47 @@
 ///|
-fn main {
+fn run() -> Result[String, @pyemd.PyEmdError] {
   // Rotating machinery bearing fault demodulation via deterministic EEMD + Hilbert envelope
   let fs = 256.0
   let n = 512
-  let ts = @pyemd.generate_signal("bearing_fault", sample_rate_hz=fs, samples=n).unwrap()
+  let ts = match
+    @pyemd.generate_signal("bearing_fault", sample_rate_hz=fs, samples=n) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
   let cfg : @pyemd.EemdConfig = {
     emd: { ..@pyemd.EmdConfig::default(), max_imf: 5, },
     trials: 16,
     noise_width: 0.06,
     seed: 0xBEA71961UL,
   }
-  let res = @pyemd.eemd(ts.values, time=Some(ts.time), config=cfg).unwrap()
-  let cert = @pyemd.audit(res, thresholds={
-    ..@pyemd.AuditThresholds::default(),
-    require_monotonic_residue: false,
-    max_orthogonality_index: 0.5,
-  }).unwrap()
-  let hht = @pyemd.hilbert_huang_transform(res).unwrap()
+  let res = match @pyemd.eemd(ts.values, time=Some(ts.time), config=cfg) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let cert = match
+    @pyemd.audit(res, thresholds={
+      ..@pyemd.AuditThresholds::default(),
+      require_monotonic_residue: false,
+      max_orthogonality_index: 0.5,
+    }) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
+  let hht = match @pyemd.hilbert_huang_transform(res) {
+    Err(e) => return Err(e)
+    Ok(v) => v
+  }
 
   // Demodulate IMF 0 (structural resonance carrier ~95 Hz) via reusable @pyemd.envelope_spectrum
   let mut peak_fault_hz = 0.0
   let mut carrier_hz = 0.0
   if !hht.modes.is_empty() {
     carrier_hz = hht.modes[0].mean_freq_hz
-    let (freqs, mags) = @pyemd.envelope_spectrum(res.imfs[0], sample_rate_hz=fs).unwrap()
+    let (freqs, mags) = match
+      @pyemd.envelope_spectrum(res.imfs[0], sample_rate_hz=fs) {
+      Err(e) => return Err(e)
+      Ok(pair) => pair
+    }
     let mut best_mag = -1.0
     let mut best_hz = 0.0
     // Search bearing fault repetition band 5 Hz .. 40 Hz
@@ -50,5 +68,19 @@ fn main {
     ),
     "digest_sha256_hex": ToJson::to_json(cert.digest_sha256_hex),
   }
-  println(out.stringify())
+  Ok(out.stringify())
+}
+
+///|
+fn main {
+  match run() {
+    Ok(s) => println(s)
+    Err(e) => {
+      let err_out : Json = {
+        "ok": ToJson::to_json(false),
+        "error": ToJson::to_json(e),
+      }
+      println(err_out.stringify())
+    }
+  }
 }

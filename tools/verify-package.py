@@ -48,10 +48,13 @@ REQUIRED = (
 FORBIDDEN_DIRECTORIES = {
     "_build",
     ".git",
+    ".github",
     ".mooncakes",
     ".repos",
     "node_modules",
     "__pycache__",
+    "target",
+    "verification",
 }
 FORBIDDEN_FILES = {"credentials.json", ".env", "id_rsa", "id_ed25519"}
 
