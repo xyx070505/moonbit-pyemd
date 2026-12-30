@@ -6,7 +6,7 @@
 
 **`moonbit-pyemd` — 纯 MoonBit 经验模态分解（EMD / EEMD / CEEMDAN）与希尔伯特-黄变换（HHT）自适应非平稳信号分析库**
 
-- **目标模块名**：`xyx070505/pyemd`（当前版本 `0.2.1`，`0.2.0` 已发布于 `mooncakes.io`）
+- **目标模块名**：`xyx070505/pyemd`（版本 `0.2.1`，已实时发布于 `mooncakes.io`）
 - **上游参考与算法对齐**：[`laszukdawid/PyEMD`](https://github.com/laszukdawid/PyEMD)（Python `EMD-signal`，Apache-2.0 许可）
 - **首选目标后端**：`wasm-gc`（全量同步支持 `js`、`wasm-gc`、`native` 三后端）
 
@@ -154,6 +154,6 @@ MoonBit 现有信号处理与数学生态中存在若干**相邻但不重叠**�
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
 - **GitHub 仓库 URL**：`https://github.com/xyx070505/moonbit-pyemd`
-- **Mooncakes 在线包地址（已实时发布验证）**：[`https://mooncakes.io/docs/xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd)（`xyx070505/pyemd@0.2.0` 已在线可用；`0.2.1` 待 CI 全绿后立即同步发布并回填实时状态）
-- **GitHub Actions 全绿 CI 记录**：[`Run 52330104161`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52330104161)（`0.2.0` 全绿；`0.2.1` 推送后回填最新全绿 Run ID）
-- **提交记录与 CI 覆盖**：仓库在 `main` 分支保持阶段清晰、可追溯的 Git 提交历史（`>= 17` 个有效提交）。`.github/workflows/ci.yml` 完整覆盖全量门禁：`moonc >= 1.0.0-rc3` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 42 项 debug 与 `--release` 双模式测试（含 6 项 `README.mbt.md` 文档测试）、三后端 release 构建、`moon package`（`.moonignore` 排除 `verification/`）+ 10 变异包门禁、34 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。
+- **Mooncakes 在线包地址（已实时发布验证）**：[`https://mooncakes.io/docs/xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd)（`xyx070505/pyemd@0.2.1`，支持 `moon add xyx070505/pyemd@0.2.1`，已通过 `hackathon_preflight.py --stage pre-acceptance --check-live` 实时 `HTTP 200` 在线校验，**40 PASS / 0 WARN / 0 FAIL**）
+- **GitHub Actions 全绿 CI 记录**：[`Run 52773555984`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52773555984)（`ubuntu-24.04` / `moonc >= 1.0.0-rc3` 全量 19 步全绿，含三后端 42/42 debug 与 `--release` 双模式测试、`.moonignore` 排除 `verification/` + 10/10 变异包拒绝、34/34 CLI 契约、SciPy/NumPy Oracle 含 `envelope_spectrum` 误差 `7.18e-13` 与 6 单位 + UTF-16 LE/BE BOM 不变性，及上游 PyPI `EMD-signal` `--strict` 交叉校验：EMD `1.000000` / EEMD `0.999678` / CEEMDAN `0.999994`）
+- **提交记录与 CI 覆盖**：仓库在 `main` 分支包含 **19 个阶段清晰、可追溯的有效 Git 提交**。`.github/workflows/ci.yml` 完整覆盖全量门禁：`moonc >= 1.0.0-rc3` 版本底线检查、`moon fmt --check`、`moon info` `.mbti` 冻结检查、`moon check --target all --deny-warn`、三后端 42 项 debug 与 `--release` 双模式测试（含 6 项 `README.mbt.md` 文档测试）、三后端 release 构建、`moon package`（`.moonignore` 排除 `verification/`）+ 10 变异包门禁、34 项 CLI 契约测试、三后端独立 `examples/public_consumer` 校验、`cmd/*` 实跑、`tools/bench_perf.py` 三后端 Release 基准及 Python NumPy/SciPy + 上游 `EMD-signal` 独立 Oracle 校验。

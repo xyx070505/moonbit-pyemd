@@ -6,7 +6,7 @@ Clean-room pure MoonBit port of [`laszukdawid/PyEMD`](https://github.com/laszukd
 - **3-backend support**: JavaScript (`js`), WebAssembly GC (`wasm-gc`, preferred target), and Native (`native`), built and verified with `moonc >= 1.0.0-rc3` (`moonc v1.0.0-rc3+59b6157b9`) under `--deny-warn` in both debug and `--release` test modes.
 - **Fail-closed engineering**: Pure MoonBit UTF-8 / UTF-16 LE & BE BOM byte decoder (`parse_timeseries_bytes`), 1-based line diagnostics on CSV/TSV/JSON inputs (rejecting unknown `# KEY: VAL` / `# KEY = VAL` directives and header-vs-directive unit conflicts), physical time-unit invariance (`s`, `ms`, `us`, `ns`, `min`, self-contained `sample`), independent conservation & orthogonality audit certificates (`EmdAuditCertificate` with NaN-proof `AuditThresholds::validate`), selective IMF reconstruction (`reconstruct_selected`), Hilbert envelope demodulation (`envelope_spectrum`), regression `diff` gate, and zero-dependency offline **SVG** & **HTML5** visualizers.
 
-> **Published on Mooncakes.io**: [`xyx070505/pyemd`](https://mooncakes.io/docs/xyx070505/pyemd) (`0.2.0` live on `mooncakes.io`; `0.2.1` releasing with `moonc >= 1.0.0-rc3`, 3-backend `--release` tests, `.moonignore` `verification/` exclusion, and zero `.unwrap()` across all non-test `.mbt` files).
+> **Published on Mooncakes.io**: [`xyx070505/pyemd@0.2.1`](https://mooncakes.io/docs/xyx070505/pyemd) (`moon add xyx070505/pyemd@0.2.1`) — verified live (`HTTP 200`, `40 PASS / 0 WARN / 0 FAIL`) with green 3-backend debug & `--release` GitHub Actions CI on `moonc >= 1.0.0-rc3` ([Run `52773555984`](https://github.com/xyx070505/moonbit-pyemd/actions/runs/52773555984)).
 
 ## Installation
 
