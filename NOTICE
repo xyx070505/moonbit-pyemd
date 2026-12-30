@@ -43,12 +43,13 @@ preserved verbatim below:
   See the License for the specific language governing permissions and
   limitations under the License.
 
-Non-endorsement notice: Neither the name of Dawid Laszuk nor "PyEMD" /
-"EMD-signal" is used to endorse or promote this clean-room MoonBit
-implementation. Offline verification engines (NumPy / SciPy under BSD-3-Clause
-and upstream EMD-signal under Apache-2.0) run strictly offline in verification/
-(excluded from published Mooncakes archives via .moonignore) and are not
-bundled or distributed with this package.
+Non-endorsement & AS IS disclaimer: Neither the name of Dawid Laszuk nor
+"PyEMD" / "EMD-signal" is used to endorse or promote this clean-room MoonBit
+implementation. This software is provided "AS IS", WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. External offline verification
+engines run strictly offline in verification/ (excluded from published
+Mooncakes archives via .moonignore; see SOURCES.md) and are not bundled or
+distributed with this package.
 
 -------------------------------------------------------------------------------
 Scientific Literature References (Algorithmic Foundations)
